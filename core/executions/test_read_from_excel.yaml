@@ -1,7 +1,11 @@
 !!python/object:core.execution.Execution
-astool: true
+astool: false
 execution: test_read_from_excel
 list:
+- !!python/object:core.task.Task
+  input: '{"filePath": "{self.get_tdir()}/excel/test.xlsx", "sheetIndex": "0"}'
+  skipped: false
+  type: INITIAL_PARAMS
 - !!python/object:core.task.Task
   input: '{"file_path": "{filePath}", "skip_first": "no", "data_key": "list", "end_at":
     4, "sheet_index": "{sheetIndex}"}'

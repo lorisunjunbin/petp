@@ -2,7 +2,7 @@
 execution: LLM_RAG_DATA_COLLECT_CATEGORY
 list:
 - !!python/object:core.task.Task
-  input: '{"source_data": "{self.get_rdir()}/category-data", "Mairui_file_path": "{self.get_data(\"source_data\")}/GP\u91c7\u8d2d\u54c1\u7c7b  \u5df2\u7f16\u7801
+  input: '{"source_data": "{self.get_tdir()}/category-data", "Mairui_file_path": "{self.get_data(\"source_data\")}/GP\u91c7\u8d2d\u54c1\u7c7b  \u5df2\u7f16\u7801
     0819.xlsx", "xiyu_file_path": "{self.get_data(\"source_data\")}/\u54c1\u7c7b\u8868
     \u897f\u57df.xlsx", "jd_file_path": "{self.get_data(\"source_data\")}/\u54c1\u7c7b\u8868
     \u4eac\u4e1c\u7c7b\u76ee\u886820220606.xlsx", "output_folder": "/Users/i335607/LoriProject/ai-assistant-gemini/rag-data/category"}'

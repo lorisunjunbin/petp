@@ -1,7 +1,11 @@
 !!python/object:core.execution.Execution
-astool: true
+astool: false
 execution: TEST_FIB_WITH_CACHE
 list:
+- !!python/object:core.task.Task
+  input: '{"seed": ""}'
+  skipped: false
+  type: INITIAL_PARAMS
 - !!python/object:core.task.Task
   input: '{"seed":"10","data_key":"fib_arr","use_cache":"yes"}'
   skipped: false

@@ -1,5 +1,5 @@
 !!python/object:core.execution.Execution
-astool: true
+astool: false
 execution: test_mcp_input_output
 list:
 - !!python/object:core.task.Task
