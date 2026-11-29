@@ -2,7 +2,7 @@
 execution: LLM_RAG_DATA_PREPARE_VECTORSTORE_Flat_MultiMasking
 list:
 - !!python/object:core.task.Task
-  input: '{"capacityMapXlsx": "{self.get_rdir()}/capacitymap/\u80fd\u529b\u5730\u56fe-without-comments.xlsx",
+  input: '{"capacityMapXlsx": "{self.get_tdir()}/capacitymap/\u80fd\u529b\u5730\u56fe-without-comments.xlsx",
     "output_folder": "/Users/i335607/LoriProject/ai-assistant-gemini/rag-data"}'
   skipped: false
   type: INITIAL_PARAMS
