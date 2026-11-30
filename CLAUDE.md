@@ -69,6 +69,21 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 **Never run `git commit` unless the user explicitly asks.** Make code changes, report what was modified, and wait for the user to decide when to commit. This includes bug fixes, docs updates, and feature work — all of it.
 
 
+## 5.1 Content-Change Workflow (mandatory for every change)
+
+**Every content/feature/behavior change MUST follow these steps, in order:**
+
+1. **Modify** — make the code change (smallest complete diff; see §1–3).
+2. **Test & verify** — add/adjust tests and run them; run the smoke test when relevant. Never claim done without seeing the output pass. Fix any existing test your change breaks.
+3. **Document** — update all user-facing docs the change touches:
+   - `CHANGELOG.md` — one new dated row at the top of the `## 2026` table (🔒 prefix for security).
+   - `readme.md` **and** `readme_cn.md` — keep EN/CN in sync.
+   - `docs/*.md` **and** `docs/*_cn.md` — the relevant reference doc, both languages.
+   - `webapp/` — when the feature is user-facing: add a `cl_YYYY_MM_*` entry (EN+ZH) in `webapp/translations.py` and a newest-at-top `<tr>` in `webapp/templates/about.html`.
+
+Skip a doc target only when the change genuinely doesn't touch it (e.g. an internal refactor with no behavior change) — and say so. Trivial fixes (typos) use judgment.
+
+
 ## 6. What is PETP, about current project:
 
 PETP is a Python-based RPA toolkit — a configurable task runner, execution engine, and MCP Tool Server. The acronym encodes the runtime hierarchy:
