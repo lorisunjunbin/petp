@@ -284,6 +284,8 @@ PETP 通过 Streamable-HTTP（端口 8866）将 Execution 暴露为 MCP 工具�
 >   oauth2_issuer: https://idp.example.com  # 可选 iss 校验
 > ```
 > 当 `auth_mode: oauth2` 且 `oauth2_jwks_url` 有效时,静态 `http_request_token` 会被忽略。`auth_mode: static`(默认)保持原有 token 校验。实现见 `httpservice/auth/OAuth2JwtProvider.py`。
+>
+> oauth2 模式下,`401` 响应携带 `WWW-Authenticate` 头,公开端点 `GET /.well-known/oauth-protected-resource`(RFC 9728)对外声明授权服务器,符合规范的 MCP 客户端据此自动发现 IdP。详见 [MCP 与 HTTP API](docs/mcp-integration_cn.md)。
 
 > **🔒 安全加固（Phase 2）。**
 > - **`CMD` processor**：默认走 `shlex.split`（不进 shell）。仅在需要管道/重定向且命令可信时才设 `shell="yes"`。
@@ -342,10 +344,13 @@ curl -X POST http://localhost:8866/petp/exec \
 | 端点 | 说明 |
 |------|------|
 | `GET /health` | 健康检查 |
-| `GET,POST /mcp` | MCP 工具服务器（Streamable-HTTP） |
+| `GET,POST /mcp` | MCP 工具服务器（Streamable-HTTP）—— `initialize`、`ping`、`tools/list`、`tools/call` |
+| `GET /.well-known/oauth-protected-resource` | OAuth2 元数据（RFC 9728）；静态令牌模式下返回 404 |
 | `GET /petp/tools` | 列出已暴露的工具 |
 | `POST /petp/exec` | 触发 Execution 或 Pipeline |
 | `GET /petp/result?request_id=<id>` | 轮询异步结果 |
+
+当 `mcp_desc` 中声明时,MCP 工具带有人类可读的 `title` 和 `annotations`（`readOnlyHint`/`destructiveHint`/…）;`tools/call` 可通过 `data._mcp_content` 块返回多模态 `content`（图片/音频/资源）。详见 [MCP 与 HTTP API](docs/mcp-integration_cn.md)。
 
 ---
 

@@ -72,3 +72,21 @@ def build_auth_provider(model) -> Optional[OAuth2JwtProvider]:
     audience = getattr(model, 'oauth2_audience', '') or None
     issuer = getattr(model, 'oauth2_issuer', '') or None
     return OAuth2JwtProvider(jwks_url=jwks_url, audience=audience, issuer=issuer)
+
+
+def build_protected_resource_metadata(provider: Optional[OAuth2JwtProvider],
+                                      base_url: str) -> Optional[dict]:
+    """RFC 9728 Protected Resource Metadata, or ``None`` outside oauth2 mode.
+
+    Reuses the provider's own issuer/audience (no extra config fields): in an
+    OAuth deployment the issuer *is* the authorization server identifier.
+    """
+    if provider is None:
+        return None
+    metadata: dict = {
+        "resource": provider._audience or base_url,
+        "bearer_methods_supported": ["header"],
+    }
+    if provider._issuer:
+        metadata["authorization_servers"] = [provider._issuer]
+    return metadata

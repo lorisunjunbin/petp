@@ -26,13 +26,13 @@ application:
   auth_mode: static                    # 认证模式 Auth mode: static | oauth2
   oauth2_jwks_url: ""                  # OAuth2 JWKS 地址（oauth2 时必填）JWKS URL (required for oauth2)
   oauth2_audience: ""                  # OAuth2 JWT aud 校验（可选）audience check (optional)
-  oauth2_issuer: ""                    # OAuth2 JWT iss 校验（可选）issuer check (optional)
+  oauth2_issuer: ""                    # OAuth2 JWT iss 校验（可选）；oauth2 模式下同时作为 protected-resource-metadata 的 authorization server / issuer check, also advertised as authorization server
 
   # ---- 后台 / 无 GUI 模式 Background / headless ----
   nogui_enabled: true                  # 启用无 GUI 模式 Enable headless mode
   nogui_ui_processor_policy: skip      # GUI 处理器策略 UI processor policy: skip | abort
   execute_on_startup: false            # 启动时自动执行 last_run Run last_run on startup
-  last_run: SEARCH_BANGDOU_ON_BAIDU                       # 上次运行的 execution Last run execution
+  last_run: ootb_keep_screen_unlocked                     # 上次运行的 execution Last run execution
 
   # ---- 快照 / 历史 Snapshot & history ----
   snapshot_max: 20                     # 编辑快照上限（撤销/重做）Max edit snapshots
@@ -54,4 +54,4 @@ application:
 
   # ---- 运行时状态（程序自动维护，勿手改）Runtime state (auto-managed) ----
   last_pipeline: OOTB_TEST_PIPLINE_BG   # 上次运行的 pipeline Last run pipeline
-  window_rect: 2354,1424,851,629        # 窗口位置与大小（w,h,x,y）Window rect (w,h,x,y)
+  window_rect: 1382,893,173,87          # 窗口位置与大小（w,h,x,y）Window rect (w,h,x,y)

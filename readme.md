@@ -284,6 +284,8 @@ PETP exposes executions as MCP tools via Streamable-HTTP on port 8866.
 >   oauth2_issuer: https://idp.example.com  # optional iss check
 > ```
 > With `auth_mode: oauth2` and a valid `oauth2_jwks_url`, the static `http_request_token` is ignored. `auth_mode: static` (default) keeps the existing token check. See `httpservice/auth/OAuth2JwtProvider.py`.
+>
+> In oauth2 mode, `401`s carry a `WWW-Authenticate` header and a public `GET /.well-known/oauth-protected-resource` endpoint (RFC 9728) advertises the authorization server, so spec-compliant MCP clients auto-discover the IdP. See [MCP & HTTP API](docs/mcp-integration.md).
 
 > **🔒 Security hardening (Phase 2).**
 > - **`CMD` processor**: defaults to `shlex.split` (no shell). Set `shell="yes"` only for trusted commands needing pipes/redirects.
@@ -349,10 +351,13 @@ curl -X POST http://localhost:8866/petp/exec \
 | Endpoint | Description |
 |----------|-------------|
 | `GET /health` | Health check |
-| `GET,POST /mcp` | MCP Tool Server (Streamable-HTTP) |
+| `GET,POST /mcp` | MCP Tool Server (Streamable-HTTP) — `initialize`, `ping`, `tools/list`, `tools/call` |
+| `GET /.well-known/oauth-protected-resource` | OAuth2 metadata (RFC 9728); 404 in static-token mode |
 | `GET /petp/tools` | List exposed tools |
 | `POST /petp/exec` | Trigger execution or pipeline |
 | `GET /petp/result?request_id=<id>` | Poll async result |
+
+MCP tools carry a human-readable `title` and `annotations` (`readOnlyHint`/`destructiveHint`/…) when declared in `mcp_desc`; `tools/call` can return multi-modal `content` (image/audio/resource) via a `data._mcp_content` block. See [MCP & HTTP API](docs/mcp-integration.md).
 
 ---
 

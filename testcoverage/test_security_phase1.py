@@ -100,6 +100,20 @@ class _FakeHandler:
         self.headers = headers or {}
 
 
+def _unpack_401(result):
+    """Normalize a _require_token rejection to (status, body).
+
+    401 now returns a RawJsonResponse (WWW-Authenticate header, MCP auth spec);
+    501 is still a plain (body, status) tuple.
+    """
+    from httpservice.handlers.HttpRequestHandler import RawJsonResponse
+    if isinstance(result, RawJsonResponse):
+        import json
+        return result.status_code, json.loads(result.body)
+    body, status = result
+    return status, body
+
+
 class TestRequireTokenFailClosed:
 
     def _make_server(self, token):
@@ -123,13 +137,13 @@ class TestRequireTokenFailClosed:
 
     def test_wrong_token_returns_401(self):
         srv = self._make_server(token="real-secret")
-        body, status = srv._require_token(_FakeHandler({"Authorization": "Bearer wrong"}))
+        status, body = _unpack_401(srv._require_token(_FakeHandler({"Authorization": "Bearer wrong"})))
         assert status == 401
         assert body == {"error": "Unauthorized"}
 
     def test_missing_authorization_returns_401(self):
         srv = self._make_server(token="real-secret")
-        body, status = srv._require_token(_FakeHandler({}))
+        status, _ = _unpack_401(srv._require_token(_FakeHandler({})))
         assert status == 401
 
     def test_correct_token_returns_none(self):
@@ -148,7 +162,7 @@ class TestRequireTokenFailClosed:
         srv = self._make_server(token="aaaaaaaa")
         # Same length, every char differs — must still take constant time path.
         # We don't measure time here; we just verify _require_token still rejects.
-        body, status = srv._require_token(_FakeHandler({"Authorization": "Bearer bbbbbbbb"}))
+        status, _ = _unpack_401(srv._require_token(_FakeHandler({"Authorization": "Bearer bbbbbbbb"})))
         assert status == 401
 
 

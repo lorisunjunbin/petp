@@ -108,8 +108,12 @@ class TestSseAuth(unittest.TestCase):
         srv = _make_server(runtime, token="real")
         handler = _FakeHandler(auth="Bearer wrong")
         result = srv._handle_petp_exec(handler, {"action": "execution", "params": {"execution": "MY"}})
-        assert isinstance(result, tuple)
-        assert result[1] == 401
+        # 401 now carries a WWW-Authenticate header via RawJsonResponse (MCP auth
+        # spec); the point of this test is "not an SSE stream, status 401".
+        from httpservice.handlers.HttpRequestHandler import RawJsonResponse
+        assert isinstance(result, (tuple, RawJsonResponse))
+        status = result[1] if isinstance(result, tuple) else result.status_code
+        assert status == 401
 
     def test_no_token_configured_returns_501(self):
         runtime = _FakeRuntime()
