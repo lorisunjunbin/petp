@@ -157,6 +157,27 @@ class McpMixin:
                 }
         return None
 
+    _ANNOTATION_HINTS = ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")
+
+    @classmethod
+    def _build_annotations(cls, parsed: dict) -> dict:
+        """Pass through MCP tool annotations declared in mcp_desc.
+
+        Only the spec-defined keys are forwarded: the four *Hint booleans plus
+        an optional human-readable title. Absent/ill-typed values are dropped.
+        """
+        src = parsed.get("annotations")
+        if not isinstance(src, dict):
+            return {}
+        out: dict = {}
+        title = src.get("title")
+        if isinstance(title, str) and title.strip():
+            out["title"] = title
+        for hint in cls._ANNOTATION_HINTS:
+            if isinstance(src.get(hint), bool):
+                out[hint] = src[hint]
+        return out
+
     def _normalize_tools(self, tools_petp: Any) -> list[dict]:
         if not isinstance(tools_petp, dict):
             return []
@@ -170,6 +191,12 @@ class McpMixin:
                 "name": key,
                 "description": parsed.get("desc") or key,
             }
+            title = parsed.get("title")
+            if isinstance(title, str) and title.strip():
+                tool["title"] = title
+            annotations = self._build_annotations(parsed)
+            if annotations:
+                tool["annotations"] = annotations
             input_schema = self._build_input_schema(key, parsed) or {
                 "type": "object",
                 "properties": {},
@@ -291,6 +318,52 @@ class McpMixin:
                      self._to_mcp_text(structured_content))
         return client_result, structured_content
 
+    _MCP_CONTENT_KEY = "_mcp_content"
+    _VALID_CONTENT_TYPES = ("text", "image", "audio", "resource", "resource_link")
+
+    def _build_content_blocks(self, tool_name: str, raw_result: Any,
+                               structured_content: Any, is_error: bool) -> list[dict]:
+        """Build the MCP ``content`` array for a tools/call result.
+
+        Default: one text block (the serialized structured content / error).
+        Multi-modal opt-in: a tool may populate ``data._mcp_content`` with a
+        spec-shaped content list (image/audio/resource/resource_link blocks);
+        when present and well-formed it is returned verbatim.
+        """
+        if not is_error:
+            blocks = self._extract_mcp_content(raw_result)
+            if blocks is not None:
+                return blocks
+        if is_error:
+            error_msg = structured_content.get("error", "unknown error") if isinstance(structured_content, dict) else "unknown error"
+            text = f"{tool_name}: error: {error_msg}"
+        else:
+            text = f"{tool_name}: {self._to_mcp_text(structured_content)}"
+        return [{"type": "text", "text": text}]
+
+    @classmethod
+    def _extract_mcp_content(cls, raw_result: Any) -> Optional[list[dict]]:
+        """Return a caller-supplied content list from data._mcp_content, if valid."""
+        if not isinstance(raw_result, dict):
+            return None
+        data = raw_result.get("data")
+        if not isinstance(data, dict):
+            return None
+        blocks = data.get(cls._MCP_CONTENT_KEY)
+        if not isinstance(blocks, list) or not blocks:
+            return None
+        for b in blocks:
+            if not isinstance(b, dict) or b.get("type") not in cls._VALID_CONTENT_TYPES:
+                return None
+        return blocks
+
+    @classmethod
+    def _strip_mcp_content(cls, structured: Any) -> Any:
+        """Drop the internal _mcp_content key from structuredContent if present."""
+        if isinstance(structured, dict) and cls._MCP_CONTENT_KEY in structured:
+            return {k: v for k, v in structured.items() if k != cls._MCP_CONTENT_KEY}
+        return structured
+
     def _mcp_tools_call_json_response(self, request_id: Any, session_id: Optional[str],
                                        raw_result: Any, tool_name: str,
                                        tools_getter: Callable, handler: 'HttpRequestHandler') -> StreamingResponseData:
@@ -298,11 +371,8 @@ class McpMixin:
             tool_name, raw_result, tools_getter
         )
         is_error = self._is_mcp_error_result(raw_result)
-        if is_error:
-            error_msg = structured_content.get("error", "unknown error") if isinstance(structured_content, dict) else "unknown error"
-            content_text = f"{tool_name}: error: {error_msg}"
-        else:
-            content_text = f"{tool_name}: {self._to_mcp_text(structured_content)}"
+        content_blocks = self._build_content_blocks(tool_name, raw_result, structured_content, is_error)
+        structured_content = self._strip_mcp_content(structured_content)
         if isinstance(raw_result, dict) and raw_result.get("meta") is not None:
             logging.info("MCP tools/call meta for %s: %s", tool_name,
                          json.dumps(raw_result.get("meta"), ensure_ascii=False, default=str))
@@ -310,7 +380,7 @@ class McpMixin:
             "jsonrpc": "2.0",
             "id": request_id,
             "result": {
-                "content": [{"type": "text", "text": content_text}],
+                "content": content_blocks,
                 "structuredContent": structured_content,
                 "isError": is_error,
             },
@@ -521,6 +591,12 @@ class McpMixin:
             "id": request_id,
             "error": {"code": -32601, "message": f"Method not found: {method}"},
         }
+        return self._mcp_response(resp, handler, session_id)
+
+    def _mcp_ping_response(self, request_id: Any, session_id: Optional[str],
+                            handler: Optional[HttpRequestHandler] = None) -> StreamingResponseData:
+        """MCP ping: an empty result acknowledges liveness (spec §ping)."""
+        resp = {"jsonrpc": "2.0", "id": request_id, "result": {}}
         return self._mcp_response(resp, handler, session_id)
 
     @staticmethod

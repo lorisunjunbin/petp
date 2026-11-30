@@ -68,6 +68,7 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
             "GET:/mcp": self._handle_mcp_get,
             "POST:/mcp": self._handle_mcp,
             "DELETE:/mcp": self._handle_mcp,
+            "GET:/.well-known/oauth-protected-resource": self._handle_oauth_protected_resource,
         }
 
     def _handle_index(self, handler: HttpRequestHandler, params: Optional[dict] = None) -> dict:
@@ -330,6 +331,9 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
         if method == "notifications/initialized":
             return self._mcp_initialized_response(session_id)
 
+        if method == "ping":
+            return self._mcp_ping_response(params.get("id"), session_id, handler)
+
         if method == "tools/list":
             return self._mcp_tools_list_response(params.get("id"), session_id, self.runtime.get_tools(), handler)
 
@@ -399,11 +403,8 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
                 )
 
                 is_error = self._is_mcp_error_result(result)
-                if is_error:
-                    error_msg = structured_content.get("error", "unknown error") if isinstance(structured_content, dict) else "unknown error"
-                    content_text = f"{tool_exec_name}: error: {error_msg}"
-                else:
-                    content_text = f"{tool_exec_name}: {self._to_mcp_text(structured_content)}"
+                content_blocks = self._build_content_blocks(tool_exec_name, result, structured_content, is_error)
+                structured_content = self._strip_mcp_content(structured_content)
                 if isinstance(result, dict) and result.get("meta") is not None:
                     logging.info("MCP tools/call meta for %s: %s", tool_name,
                                  json.dumps(result.get("meta"), ensure_ascii=False, default=str))
@@ -411,7 +412,7 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
                     "jsonrpc": "2.0",
                     "id": request_id,
                     "result": {
-                        "content": [{"type": "text", "text": content_text}],
+                        "content": content_blocks,
                         "structuredContent": structured_content,
                         "isError": is_error,
                     },
