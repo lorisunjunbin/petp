@@ -23,7 +23,7 @@ PETP includes a built-in HTTP server on port **8866** that exposes:
 | `/petp/exec` | POST | Trigger an execution or pipeline |
 | `/petp/result?request_id=<id>` | GET | Poll async result |
 
-**Supported MCP methods:** `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call` (JSON-RPC 2.0, single or batch).
+**Supported MCP methods:** `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `resources/templates/list` (JSON-RPC 2.0, single or batch).
 
 ---
 
@@ -129,6 +129,42 @@ self.populate_data("_mcp_content", [
 ```
 
 Each block's `type` must be one of `text`, `image`, `audio`, `resource`, `resource_link`; otherwise the result falls back to text.
+
+---
+
+## MCP File Resources
+
+The project's `mcp_resources/` directory is the resource publication directory. Regular files, including files in subdirectories, ship with the GUI, background application and Docker image. For example:
+
+```text
+mcp_resources/
+  README.md           → petp://resources/README.md
+  docs/guide.md       → petp://resources/docs/guide.md
+  examples/input.json → petp://resources/examples/input.json
+  images/example.png  → petp://resources/images/example.png
+```
+
+Clients discover URIs with `resources/list`, then use `resources/read` without executing a tool:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"resources/list"}
+```
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"petp://resources/README.md"}}
+```
+
+- The list is sorted by relative path and includes `uri`, `name`, `mimeType` and `size`. All files are returned in one page without `nextCursor`; a supplied cursor returns `-32602`.
+- Non-ASCII characters, spaces, `%`, `?` and `#` in filenames are URI-encoded. Use the URIs returned by the list endpoint.
+- MIME types are inferred from extensions. Known text types return UTF-8 `text`; binary, unknown types and non-UTF-8 files return a Base64 `blob`, preserving the original bytes. Read results use the `contents` array.
+- Static files have no parameterized templates: `resources/templates/list` returns `{"resourceTemplates":[]}`. Initialization advertises `resources: {}` without subscriptions or change notifications.
+- Resources reuse `/mcp` Bearer/OAuth2 authentication and JSON/SSE responses. Invalid URI/parameters return `-32602`, missing resources `-32002`, and file access failures `-32603`.
+- Reads are restricted to this directory; traversal, absolute paths and symlinks to files outside it cannot expose other directories.
+- Use actual files in the publication directory. Builds reject symbolic links before collection, preventing build tools from dereferencing external files into the package.
+
+**Publication scope:** Every file in this directory is available to authenticated clients, including hidden files. Only put content intended for publication here. These are static, versioned resources; macOS `.app` reads the bundled files without copying them into `~/.petp`.
+
+The shared PyInstaller build configuration includes the directory, and Docker ignore rules explicitly preserve its contents. Default Docker builds export Git files: new resources must be tracked/staged first, or use `./build/script/docker_build_bg.sh --dirty`. Each read returns the complete file, so clients must support the resulting response size.
 
 ---
 

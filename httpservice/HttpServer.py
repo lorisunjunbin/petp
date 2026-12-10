@@ -291,6 +291,9 @@ class HttpServer(HttpServerBaseMixin, McpMixin):
             "notifications/initialized": self._mcp_initialized,
             "tools/list": self._mcp_tools_list,
             "tools/call": self._mcp_tools_call,
+            "resources/list": self._mcp_resources,
+            "resources/read": self._mcp_resources,
+            "resources/templates/list": self._mcp_resources,
             "ping": self._mcp_ping,
         }
 

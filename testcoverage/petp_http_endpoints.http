@@ -7,6 +7,42 @@ GET {{baseURL}}/health
 ###
 GET {{baseURL}}/petp/tools
 
+### List published MCP files
+POST {{baseURL}}/mcp
+Content-Type: application/json
+Authorization: Bearer {{token}}
+Accept: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": "resources-list",
+  "method": "resources/list"
+}
+
+### Read a published MCP file (use a URI from resources/list)
+POST {{baseURL}}/mcp
+Content-Type: application/json
+Authorization: Bearer {{token}}
+Accept: application/json
+
+{
+  "jsonrpc": "2.0",
+  "id": "resources-read",
+  "method": "resources/read",
+  "params": {"uri": "petp://resources/README.md"}
+}
+
+### Static resources have no URI templates
+POST {{baseURL}}/mcp
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "jsonrpc": "2.0",
+  "id": "resources-templates",
+  "method": "resources/templates/list"
+}
+
 ###
 POST {{baseURL}}/petp/exec
 Content-Type: application/json

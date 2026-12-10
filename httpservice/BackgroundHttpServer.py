@@ -337,6 +337,9 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
         if method == "tools/list":
             return self._mcp_tools_list_response(params.get("id"), session_id, self.runtime.get_tools(), handler)
 
+        if method in ("resources/list", "resources/read", "resources/templates/list"):
+            return self._mcp_resources(handler, params)
+
         if method == "tools/call":
             request_id = params.get("id")
             tool_name = params.get("params", {}).get("name")
