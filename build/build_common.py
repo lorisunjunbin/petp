@@ -17,6 +17,7 @@ if PROJECT_ROOT not in sys.path:
 import psutil
 
 from core.definition.yamlro import YamlRO
+from httpservice.McpResources import McpResources
 from utils.OSUtils import OSUtils
 
 EXECUTIONS_RELEASED = [
@@ -57,6 +58,7 @@ COPY_DIRS_COMMON = [
     'core/pipelines',
     'image',
     'resources',
+    'mcp_resources',
     'download',
     'testcoverage',
     os.path.join('webdriver', OSUtils.get_system()),
@@ -75,6 +77,8 @@ def copy_folder_to_app_bundle(directories, dist_name):
     for source in directories:
         src_path = os.path.join(dist_dir, source)
         destination = os.path.join(app_resources, source)
+        if source == 'mcp_resources':
+            McpResources(src_path).validate_publication()
         try:
             if os.path.exists(destination):
                 shutil.rmtree(destination)
@@ -107,6 +111,8 @@ def replace_words_in_file(file_path, old_word, new_word):
 def copy_folder_to_dist(directories, dist_name):
     for source in directories:
         destination = os.path.join('dist', dist_name, source)
+        if source == 'mcp_resources':
+            McpResources(source).validate_publication()
         try:
             if os.path.exists(source):
                 shutil.copytree(source, destination, dirs_exist_ok=True)
@@ -179,6 +185,7 @@ def find_imported_modules():
 
 def collect_hidden_imports(template_spec, work_spec, extra_hidden_imports=None):
     """Prepare the working spec file with all hidden imports filled in."""
+    McpResources().validate_publication()
     if os.path.exists(work_spec):
         os.remove(work_spec)
     shutil.copy(template_spec, work_spec)
@@ -244,6 +251,7 @@ def collect_hidden_imports(template_spec, work_spec, extra_hidden_imports=None):
         ('core/executions', 'core/executions'),
         ('image', 'image'),
         ('resources', 'resources'),
+        ('mcp_resources', 'mcp_resources'),
     ]
     replace_words_in_file(work_spec, '$data_dirs$', str(data_dirs))
 

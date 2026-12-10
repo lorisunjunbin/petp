@@ -87,6 +87,7 @@ RUN pip install --upgrade pip setuptools wheel \
 
 # ── Application source ─────────────────────────────────────────────────────────
 COPY . /app
+RUN python -c 'from httpservice.McpResources import McpResources; McpResources().validate_publication()'
 
 # ── Port & health-check ────────────────────────────────────────────────────────
 EXPOSE 8866

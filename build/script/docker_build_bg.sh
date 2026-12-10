@@ -42,6 +42,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Validate before exporting/copying the context, which can dereference links.
+python -c 'from httpservice.McpResources import McpResources; McpResources().validate_publication()'
+
 # Check Docker is running
 if ! docker info >/dev/null 2>&1; then
   echo "Error: Docker is not running. Please start Docker Desktop and try again."

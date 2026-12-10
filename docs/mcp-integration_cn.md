@@ -23,7 +23,7 @@ PETP 内置的 HTTP 服务器运行在端口 **8866**，提供：
 | `/petp/exec` | POST | 触发 Execution 或 Pipeline |
 | `/petp/result?request_id=<id>` | GET | 轮询异步结果 |
 
-**支持的 MCP 方法：** `initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`（JSON-RPC 2.0，支持单条或批量）。
+**支持的 MCP 方法：** `initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`、`resources/list`、`resources/read`、`resources/templates/list`（JSON-RPC 2.0，支持单条或批量）。
 
 ---
 
@@ -129,6 +129,42 @@ self.populate_data("_mcp_content", [
 ```
 
 每个块的 `type` 必须是 `text`、`image`、`audio`、`resource`、`resource_link` 之一；否则结果回退为文本。
+
+---
+
+## MCP 文件资源
+
+项目根目录下的 `mcp_resources/` 是资源发布目录。普通文件及子目录随 GUI、后台程序和 Docker 镜像发布，并可通过 MCP 读取。例如：
+
+```text
+mcp_resources/
+  README.md           → petp://resources/README.md
+  docs/guide.md       → petp://resources/docs/guide.md
+  examples/input.json → petp://resources/examples/input.json
+  images/example.png  → petp://resources/images/example.png
+```
+
+客户端先调用 `resources/list` 获取 URI，再调用 `resources/read`，无需执行工具：
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"resources/list"}
+```
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"petp://resources/README.md"}}
+```
+
+- 列表按相对路径排序，包含 `uri`、`name`、`mimeType`、`size`，一次返回全部文件，没有 `nextCursor`。传入 cursor 返回 `-32602`。
+- 文件名中的中文、空格、`%`、`?`、`#` 等字符按 URI 编码；建议直接使用列表返回的 URI。
+- 通过扩展名识别 MIME 类型。已知文本类型使用 UTF-8 `text`；二进制、未知类型或无法按 UTF-8 解码的文件使用 Base64 `blob`，保持原始字节。读取结果在 `contents` 数组中。
+- 静态文件没有参数化模板，`resources/templates/list` 返回 `{"resourceTemplates":[]}`。初始化声明 `resources: {}`，不支持订阅和变更通知。
+- 资源接口复用 `/mcp` 的 Bearer/OAuth2 认证及 JSON/SSE 响应。URI 和路径参数非法返回 `-32602`，资源不存在返回 `-32002`，文件访问失败返回 `-32603`。
+- 文件只能从专用目录读取，不能通过 `..`、绝对路径或指向目录外的符号链接访问其他目录。
+- 发布目录应使用实际文件。打包前拒绝符号链接，防止打包工具跟随链接将目录外内容复制进发布包。
+
+**发布范围：** 目录内的文件都向已认证客户端公开，包括隐藏文件；不要放入不希望发布的配置或凭据。资源按随版本发布的静态数据处理，macOS `.app` 直接使用包内资源，不复制到 `~/.petp`。
+
+PyInstaller 的公共打包清单会收集该目录；Docker 的忽略规则明确保留其全部内容。默认 Docker 构建使用 Git 导出：新增资源需先纳入版本管理（至少暂存），或使用 `./build/script/docker_build_bg.sh --dirty`。文件在一次读取中完整返回，客户端需能够接收相应大小的响应。
 
 ---
 

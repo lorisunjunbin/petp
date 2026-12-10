@@ -9,6 +9,7 @@ from typing import Any, Callable, Generator, Optional
 
 from cachetools import LRUCache
 
+from httpservice.McpResources import McpResources
 from httpservice.constants import HTTP_RESPONSE_KEY
 from httpservice.handlers.HttpRequestHandler import HttpRequestHandler, RawJsonResponse, StreamingResponseData
 
@@ -532,6 +533,8 @@ class McpMixin:
 
     @staticmethod
     def _extract_response_from_result(result) -> dict:
+        if isinstance(result, RawJsonResponse):
+            return json.loads(result.body)
         if isinstance(result, StreamingResponseData):
             for chunk in result.iterator:
                 if chunk.startswith("event: message\ndata: "):
@@ -560,6 +563,7 @@ class McpMixin:
                 "protocolVersion": protocol_version,
                 "capabilities": {
                     "tools": {"listChanged": False},
+                    "resources": {},
                 },
                 "serverInfo": {"name": server_name, "version": "1.0.0"},
             },
@@ -582,6 +586,34 @@ class McpMixin:
         tools_payload = self._normalize_tools(tools_petp)
         resp = {"jsonrpc": "2.0", "id": request_id, "result": {"tools": tools_payload}}
         logging.info("PETP MCP Tools: %s", json.dumps(resp))
+        return self._mcp_response(resp, handler, session_id)
+
+    def _mcp_resources(self, handler: HttpRequestHandler, payload: dict):
+        session_id = self._extract_session_id(handler)
+        resp = {"jsonrpc": "2.0", "id": payload.get("id")}
+        params = payload.get("params", {})
+        try:
+            if not isinstance(params, dict):
+                raise ValueError("Invalid params: expected an object")
+            method = payload["method"]
+            if method in ("resources/list", "resources/templates/list"):
+                # The complete static catalogue fits in one page; no cursors are issued.
+                if "cursor" in params:
+                    raise ValueError("Invalid cursor")
+                if method == "resources/list":
+                    resp["result"] = {"resources": McpResources().list_resources()}
+                else:
+                    resp["result"] = {"resourceTemplates": []}
+            else:
+                resp["result"] = {"contents": [McpResources().read_resource(params.get("uri"))]}
+        except FileNotFoundError:
+            resp["error"] = {"code": -32002, "message": "Resource not found",
+                             "data": {"uri": params.get("uri")}}
+        except ValueError:
+            resp["error"] = {"code": -32602, "message": "Invalid resource parameters"}
+        except OSError:
+            logging.exception("MCP resource access failed")
+            resp["error"] = {"code": -32603, "message": "Failed to access resource"}
         return self._mcp_response(resp, handler, session_id)
 
     def _mcp_method_not_found(self, request_id: Any, method: str,

@@ -75,3 +75,7 @@ docs/
 .pytest_cache/
 scripts/
 tools/
+
+# Published MCP resources must survive the general documentation/data exclusions.
+!mcp_resources/
+!mcp_resources/**
