@@ -2,6 +2,9 @@
 
 PETP 使用模块化依赖结构 — 按处理器类别拆分，便于灵活安装和最小化打包。
 
+推荐使用 Python 3.15.3。本地 `OCR` 和 `CAPTCHA` 处理器已移除；
+请通过 GUI 将使用它们的 Execution 迁移至支持图像输入的大模型。
+
 ---
 
 ## 使用 `uv` 安装（推荐）
@@ -12,24 +15,25 @@ PETP 使用模块化依赖结构 — 按处理器类别拆分，便于灵活安�
 pip install -U uv
 
 # 方式 A（推荐）：创建并使用虚拟环境
-uv venv
-uv pip install -r requirements.txt
+uv venv --python 3.15.3
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+uv pip install -r requirements.lock
 
 # 方式 B：显式安装到系统 Python
-uv pip install --system -r requirements.txt
+uv pip install --system -r requirements.lock
 ```
 
 ## 安装配置
 
 ```bash
 # 完整安装（GUI 桌面）
-uv pip install -r requirements.txt
+uv pip install -r requirements.lock
 
 # 后台服务（无 GUI）
-uv pip install -r requirements-nogui.txt
+uv pip install -r requirements-nogui.lock
 
 # Docker（无头，无浏览器自动化）
-uv pip install -r requirements-docker.txt
+uv pip install -r requirements-docker.lock
 
 # 自定义组合
 uv pip install -r requirements/core.txt -r requirements/ssh-sftp.txt -r requirements/http-client.txt
@@ -56,10 +60,9 @@ uv pip install -r requirements/core.txt -r requirements/ssh-sftp.txt -r requirem
 | `ai-gemini.txt` | Google Gemini AI | google-genai |
 | `ai-deepseek.txt` | DeepSeek AI | openai |
 | `ai-ollama.txt` | Ollama 本地 LLM | ollama |
-| `ai-zhipu.txt` | 智谱 Z.AI | zai |
+| `ai-zhipu.txt` | 智谱 Z.AI | zai-sdk |
+| `ai-anthropic.txt` | Anthropic / Zhipu / Hyperspace | anthropic |
 | `mcp.txt` | MCP 协议 | mcp |
-| `ocr.txt` | OCR 识别 | rapidocr-onnxruntime, numpy, scipy（paddleocr, easyocr 可选） |
-| `captcha.txt` | 验证码识别 | ddddocr |
 | `javascript.txt` | JS 引擎 | pythonmonkey |
 | `video-download.txt` | 视频下载 | pytubefix |
 | `http-service.txt` | HTTP 服务器 | fastapi, uvicorn |
@@ -70,14 +73,18 @@ uv pip install -r requirements/core.txt -r requirements/ssh-sftp.txt -r requirem
 
 ## 锁定版本（`uv pip compile`）
 
-生成固定版本的 requirements 文件，确保可复现构建：
+分组 `.txt` 固定直接依赖；随项目维护的 `.lock` 固定完整依赖树，面向 Python 3.15.3 并保留跨平台标记。Docker 使用锁文件安装。升级时先更新分组版本，再生成所有受影响的锁文件，并在虚拟环境中验证：
 
 ```bash
 # 编译单个分组
-uv pip compile requirements/core.txt -o requirements/core.lock
+uv pip compile requirements/core.txt --python-version 3.15.3 --universal -o requirements/core.lock
 
 # 编译全部
-uv pip compile requirements.txt -o requirements.lock
+uv pip compile requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements.lock
+uv pip compile requirements-nogui.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-nogui.lock
+uv pip compile requirements-docker.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-docker.lock
+uv pip compile portable/requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o portable/requirements.lock
+uv pip compile webapp/requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o webapp/requirements.lock
 ```
 
 ---
@@ -86,8 +93,8 @@ uv pip compile requirements.txt -o requirements.lock
 
 ```bash
 # 使用 uv
-uv pip install --upgrade -r requirements.txt
+uv pip install -r requirements.lock
 
 # 使用 pip
-pip list --outdated | grep -v '^\-e' | cut -d = -f 1 | xargs -n1 pip install -U
+pip install -r requirements.lock
 ```

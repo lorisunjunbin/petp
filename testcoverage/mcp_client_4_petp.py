@@ -59,7 +59,6 @@ async def main() -> None:
     async with streamable_http_client(BASE_URL) as (
         read_stream,
         write_stream,
-        session_callback,
     ):
         async with ClientSession(
             read_stream,
@@ -82,7 +81,7 @@ async def main() -> None:
                 ENDECODER_TOOL,
                 {"type": "encode", "algorithms": "Base64", "inbound": "Hello, PETP!"},
             )
-            logging.info("Tool result ENDECODER: %s", tool_result.structuredContent)
+            logging.info("Tool result ENDECODER: %s", tool_result.structured_content)
 
             # Decode text using previous output
             tool_result = await session.call_tool(
@@ -90,14 +89,14 @@ async def main() -> None:
                 {
                     "type": "decode",
                     "algorithms": "Base64",
-                    "inbound": tool_result.structuredContent.get("text"),
+                    "inbound": tool_result.structured_content.get("text"),
                 },
             )
-            logging.info("Tool result ENDECODER: %s", tool_result.structuredContent)
+            logging.info("Tool result ENDECODER: %s", tool_result.structured_content)
 
             # Fetch CEIC data
             tool_result = await session.call_tool(CEIC_TOOL, {})
-            logging.info("Tool result %s: %s", CEIC_TOOL, tool_result.structuredContent)
+            logging.info("Tool result %s: %s", CEIC_TOOL, tool_result.structured_content)
 
             # Dump collected logs (if any)
             if logging_collector.log_messages:

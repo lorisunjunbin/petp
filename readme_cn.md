@@ -14,27 +14,33 @@ Task      1:1  Processor
 
 **链接：** [项目介绍](https://petp.tail138025.ts.net/?lang=zh) | [Web App](./webapp/README.md) | [更新日志](./CHANGELOG.md)
 
+**最新版本：** [V1.5.2 — Python 3.15.3 与依赖升级](./docs/releases/V1.5.2.md)
+
+本地 `OCR` 和 `CAPTCHA` 处理器已移除。请通过 GUI 将相关 Execution 迁移至支持图像输入的大模型。
+
 ---
 
 ## 快速开始
 
-### 1. 安装 Python 3.14
+### 1. 安装 Python 3.15.3
 
 从 [python.org](https://www.python.org/downloads/) 下载。Windows 安装时勾选"Add Python to PATH"。
 
 ### 2. 安装 wxPython（仅 GUI 模式）
 
 ```bash
-pip install wxPython          # 4.3.1+ 支持 Python 3.12–3.14
+pip install wxPython          # 4.3.2+ 支持 Python 3.12–3.15
 ```
 
 ### 3. 安装依赖
 
 ```bash
 pip install -U uv
-uv pip install -r requirements.txt        # 完整（GUI）
-# 或: uv pip install -r requirements-nogui.txt   # 无头
-# 或: uv pip install -r requirements-docker.txt  # Docker
+uv venv --python 3.15.3
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+uv pip install -r requirements.lock        # 完整（GUI）
+# 或: uv pip install -r requirements-nogui.lock   # 无头
+# 或: uv pip install -r requirements-docker.lock  # Docker
 ```
 
 <details>
@@ -44,7 +50,7 @@ uv pip install -r requirements.txt        # 完整（GUI）
 uv pip install -r requirements/core.txt -r requirements/ssh-sftp.txt -r requirements/http-client.txt
 ```
 
-`requirements/` 目录下可选分组：`ai-deepseek.txt`、`ai-gemini.txt`、`ai-ollama.txt`、`database.txt`、`excel-data.txt`、`mcp.txt`、`ocr.txt`、`web-automation.txt` 等。
+`requirements/` 目录下可选分组：`ai-deepseek.txt`、`ai-gemini.txt`、`ai-ollama.txt`、`database.txt`、`excel-data.txt`、`mcp.txt`、`web-automation.txt` 等。
 
 </details>
 
@@ -85,10 +91,9 @@ python PETP_background.py   # 无头服务（端口 8866）
 | **数据库** | MySQL、PostgreSQL、SAP HANA、SQLite — 统一 `DB_ACCESS` 处理器。 |
 | **AI / LLM**（11 家供应商） | DeepSeek、Gemini、Ollama、智谱、Anthropic、Hyperspace、千帆、MiniMax、豆包、月之暗面、OpenAI 兼容。初始化 + 问答 + MCP 工具调用。 |
 | **AI 执行生成器** | 自然语言 → 任务流程生成。多轮对话、Processor 浏览器、选择性上下文、连接缓存。 |
-| **MCP** | 标准 MCP 工具服务器（Streamable-HTTP）。支持所有 LLM 供应商的 MCP 客户端。 |
+| **MCP** | 标准 MCP 工具服务器（Streamable-HTTP）。可将静态文件发布为需认证的 MCP 资源。支持所有 LLM 供应商的 MCP 客户端。 |
 | **HTTP / 网络** | 可配置请求、响应提取、OAuth2/PKCE、Basic Auth、XSRF。 |
 | **邮件** | SMTP 发送（抄送/密送、HTML、附件）。IMAP 接收（过滤、附件下载）。 |
-| **OCR & 验证码** | 图像文字提取（paddleocr/rapidocr/easyocr）。验证码识别（ddddocr）。 |
 | **鼠标与 GUI** (PyAutoGUI) | 点击、滚动、位置查询。 |
 | **执行控制** | 初始化参数、嵌套执行、条件停止/跳转、`IF_ELSE` 分支、循环、Shell 命令。 |
 | **便携运行时** | 从 PETP 分离出的自包含轻量引擎——可脱离 GUI/HTTP、headless 运行单个 Execution（含 Selenium），作为 RPA 任务极为合适：在 GUI 中编辑、测试，再在 `portable/` 中轻量化运行。可 `cp -r` 到任意 Python 项目或 `cf push` 到 Cloud Foundry；GUI 编辑的 YAML 零转换直接运行。 |
@@ -271,6 +276,8 @@ Chrome 二进制（`chrome-headless-shell` + `chromedriver`，来自 [Chrome for
 
 PETP 通过 Streamable-HTTP（端口 8866）将 Execution 暴露为 MCP 工具。
 
+已认证客户端还可通过 `petp://resources/` URI 列出并读取 `mcp_resources/` 中发布的文件。文本与二进制响应详见 [MCP 与 HTTP API](docs/mcp-integration_cn.md)。
+
 > **🔒 鉴权 fail-closed。** `petpconfig.yaml` 未设置 `http_request_token` 时,所有受保护端点(`/petp/*`、`/mcp`)返回 `501 Not Configured`。对外暴露(如经 Tailscale Funnel)前必须配置 token,且每次请求通过 `Authorization: Bearer <token>` 头携带。
 
 > **🔒 Token 从环境变量注入。** `http_request_token` 支持 `${ENV_VAR}` 引用 —— 设置 `http_request_token: ${PETP_HTTP_TOKEN}` 并导出 `PETP_HTTP_TOKEN`,即可把真实 token 留在 YAML 之外。用 `python tools/gen_token.py` 生成强随机 token(32 字节,URL-safe)。`ai_api_key` 复用同一 `${ENV}` 机制(`utils/SecretUtil.py`)。
@@ -344,7 +351,7 @@ curl -X POST http://localhost:8866/petp/exec \
 | 端点 | 说明 |
 |------|------|
 | `GET /health` | 健康检查 |
-| `GET,POST /mcp` | MCP 工具服务器（Streamable-HTTP）—— `initialize`、`ping`、`tools/list`、`tools/call` |
+| `GET,POST /mcp` | MCP 工具服务器（Streamable-HTTP）—— `initialize`、`ping`、`tools/list`、`tools/call`、`resources/list`、`resources/read` |
 | `GET /.well-known/oauth-protected-resource` | OAuth2 元数据（RFC 9728）；静态令牌模式下返回 404 |
 | `GET /petp/tools` | 列出已暴露的工具 |
 | `POST /petp/exec` | 触发 Execution 或 Pipeline |

@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
-import httpx
+import httpx2
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 import mcp.types as types
@@ -47,17 +47,17 @@ class McpClient:
         with ThreadPoolExecutor(1) as pool:
             return pool.submit(asyncio.run, coro).result(timeout=self._timeout_seconds)
 
-    def _create_http_client(self) -> Optional[httpx.AsyncClient]:
+    def _create_http_client(self) -> Optional[httpx2.AsyncClient]:
         if not self._headers:
             return None
-        return httpx.AsyncClient(headers=self._headers)
+        return httpx2.AsyncClient(headers=self._headers)
 
     async def _async_list_tools(self) -> List[McpTool]:
         http_client = self._create_http_client()
         try:
             async with streamable_http_client(
                 self._server_url, http_client=http_client
-            ) as (read_stream, write_stream, _get_session_id):
+            ) as (read_stream, write_stream):
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
                     result: types.ListToolsResult = await session.list_tools()
@@ -65,7 +65,7 @@ class McpClient:
                         McpTool(
                             name=tool.name,
                             description=tool.description or tool.name,
-                            input_schema=tool.inputSchema,
+                            input_schema=tool.input_schema,
                         )
                         for tool in result.tools
                     ]
@@ -78,7 +78,7 @@ class McpClient:
         try:
             async with streamable_http_client(
                 self._server_url, http_client=http_client
-            ) as (read_stream, write_stream, _get_session_id):
+            ) as (read_stream, write_stream):
                 async with ClientSession(read_stream, write_stream) as session:
                     await session.initialize()
                     result: types.CallToolResult = await session.call_tool(name, arguments)
@@ -90,8 +90,8 @@ class McpClient:
 
                     return McpToolResult(
                         content_text='\n'.join(text_parts),
-                        structured_content=result.structuredContent,
-                        is_error=bool(result.isError),
+                        structured_content=result.structured_content,
+                        is_error=bool(result.is_error),
                     )
         finally:
             if http_client:

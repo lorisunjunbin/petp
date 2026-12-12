@@ -74,21 +74,6 @@ DESC_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
     },
 
-    "desc_CAPTCHA": {
-        "zh": (
-            "使用 ddddocr 在本地识别验证码图片（无需 API 密钥）。\n"
-            "pip install ddddocr\n"
-            "\n"
-            "支持的模式:\n"
-            "\n"
-            "- image_path: 验证码图片文件路径（支持表达式）\n"
-            "- image_path_key: data_chain 中图片路径的键；优先于 image_path\n"
-            "- mode: 识别模式 — ocr | slide | det（默认: \"ocr\"）\n"
-            "- slide_target_key: data_chain 中滑块背景图路径的键（mode=slide 时必需）\n"
-            "- data_key: data_chain 中存储结果的键（默认: \"captcha_result\"）"
-        ),
-    },
-
     "desc_CHECK_PARAM": {
         "zh": (
             "检查 data_chain 中必需的属性是否存在且非空。不满足条件时终止执行。\n"
@@ -682,25 +667,6 @@ DESC_TRANSLATIONS: dict[str, dict[str, str]] = {
              "- data_flat_key: data_chain \u4e2d\u5b58\u50a8\u6241\u5e73\u5316\u7ed3\u679c\u7684\u952e\n"
              "- prefix: \u6241\u5e73\u952e\u7684\u524d\u7f00\uff08\u53ef\u9009\uff09\n"
              "- separator: \u952e\u8fde\u63a5\u5206\u9694\u7b26\uff08\u9ed8\u8ba4: \".\"\uff09\n"
-        ),
-    },
-
-    "desc_OCR": {
-        "zh": (
-            
-             "\u4f7f\u7528\u672c\u5730 OCR \u4ece\u56fe\u7247\u4e2d\u63d0\u53d6\u6587\u5b57\uff08\u65e0\u9700 API \u5bc6\u94a5\uff09\u3002\n"
-             "\u652f\u6301\u4e2d\u6587\u3001\u82f1\u6587\u53ca\u591a\u79cd\u5176\u4ed6\u8bed\u8a00\u3002\n"
-             "\n"
-             "\u652f\u6301\u7684\u5f15\u64ce\uff08\u6309\u4f18\u5148\u7ea7\uff09:\n"
-             "\n"
-             "- image_path: \u56fe\u7247\u6587\u4ef6\u8def\u5f84\uff08\u652f\u6301\u8868\u8fbe\u5f0f\uff09\n"
-             "- image_path_key: data_chain \u4e2d\u56fe\u7247\u8def\u5f84\u7684\u952e\uff08\u4f18\u5148\u4e8e image_path\uff09\n"
-             "- lang: \u8bc6\u522b\u8bed\u8a00\uff08\u9ed8\u8ba4: \"ch\"\uff09\n"
-             "- backend: OCR \u5f15\u64ce \u2014 paddleocr\u3001rapidocr \u6216 easyocr\uff08\u9ed8\u8ba4: \u81ea\u52a8\u9009\u62e9\uff09\n"
-             "- preprocess: OCR 前的图像预处理模式（默认: \"none\"）\n"
-             "- filter_func: 用于过滤 OCR 行的 Python 函数体；接收 (line)\n"
-             "- result_key: data_chain \u4e2d\u5b58\u50a8\u7ed3\u679c\u7684\u952e\uff08\u9ed8\u8ba4: \"ocr_result\"\uff09\n"
-             "- text_key: 针对收集到的纯文本字符串的 data_chain 键\n"
         ),
     },
 

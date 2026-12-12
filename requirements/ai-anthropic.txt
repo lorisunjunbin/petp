@@ -1,0 +1,2 @@
+# [AI LLM - Anthropic] Anthropic 协议客户端（Anthropic / Zhipu / Hyperspace）
+anthropic==2.20.0

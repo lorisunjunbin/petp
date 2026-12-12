@@ -1,3 +1,3 @@
 # [AI LLM - Gemini] Google Gemini AI集成
 # Processors: AI_LLM_GEMINI_SETUP, AI_LLM_GEMINI_QANDA, AI_LLM_GEMINI_QANDA_MCP
-google-genai             # Google Gen AI SDK
+google-genai==3.9.0      # Google Gen AI SDK

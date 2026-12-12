@@ -4,6 +4,11 @@ A self-contained PETP Execution runtime. `cp -r portable/` into any Python
 project, or `cf push` it to Cloud Foundry. Runs headless (including Selenium
 browser automation).
 
+For Python 3.15.3, install the pinned runtime dependencies with
+`uv pip install -r portable/requirements.lock` from the repository root.
+`runtime.txt` selects Python 3.15.3 for Cloud Foundry; the target Python
+buildpack must provide this version.
+
 ## Usage (called from Python)
 
 ```python
@@ -42,7 +47,8 @@ Boundaries to note:
   not found).
 - **Dependencies must match**: if an Execution uses a Processor with heavy
   dependencies (e.g. Excel Processors need pandas/openpyxl), add them to
-  `requirements.txt` (currently only Selenium-related + requests).
+  `requirements.txt` (core runtime, Selenium, and requests), then regenerate
+  `requirements.lock` with `uv pip compile requirements.txt --python-version 3.15.3 --universal -o requirements.lock`.
 
 ## Chrome binaries (must be placed manually)
 

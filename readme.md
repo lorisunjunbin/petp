@@ -14,27 +14,33 @@ Task      1:1  Processor
 
 **Links:** [Web Intro](https://petp.tail138025.ts.net/?lang=en) | [Web App](./webapp/README.md) | [Changelog](./CHANGELOG.md)
 
+**Latest release:** [V1.5.2 — Python 3.15.3 and dependency upgrades](./docs/releases/V1.5.2.md)
+
+Local `OCR` and `CAPTCHA` processors have been removed. Migrate affected executions through the GUI to a vision-capable LLM.
+
 ---
 
 ## Quick Start
 
-### 1. Install Python 3.14
+### 1. Install Python 3.15.3
 
 Download from [python.org](https://www.python.org/downloads/). On Windows, check "Add Python to PATH".
 
 ### 2. Install wxPython (GUI only)
 
 ```bash
-pip install wxPython          # 4.3.1+ supports Python 3.12–3.14
+pip install wxPython          # 4.3.2+ supports Python 3.12–3.15
 ```
 
 ### 3. Install Dependencies
 
 ```bash
 pip install -U uv
-uv pip install -r requirements.txt        # Full (GUI)
-# or: uv pip install -r requirements-nogui.txt   # Headless
-# or: uv pip install -r requirements-docker.txt  # Docker
+uv venv --python 3.15.3
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+uv pip install -r requirements.lock        # Full (GUI)
+# or: uv pip install -r requirements-nogui.lock   # Headless
+# or: uv pip install -r requirements-docker.lock  # Docker
 ```
 
 <details>
@@ -44,7 +50,7 @@ uv pip install -r requirements.txt        # Full (GUI)
 uv pip install -r requirements/core.txt -r requirements/ssh-sftp.txt -r requirements/http-client.txt
 ```
 
-See `requirements/` directory for all available groups: `ai-deepseek.txt`, `ai-gemini.txt`, `ai-ollama.txt`, `database.txt`, `excel-data.txt`, `mcp.txt`, `ocr.txt`, `web-automation.txt`, etc.
+See `requirements/` directory for all available groups: `ai-deepseek.txt`, `ai-gemini.txt`, `ai-ollama.txt`, `database.txt`, `excel-data.txt`, `mcp.txt`, `web-automation.txt`, etc.
 
 </details>
 
@@ -85,10 +91,9 @@ python PETP_background.py   # Headless service (port 8866)
 | **Database** | MySQL, PostgreSQL, SAP HANA, SQLite — unified `DB_ACCESS` processor. |
 | **AI / LLM** (11 providers) | DeepSeek, Gemini, Ollama, Zhipu, Anthropic, Hyperspace, Qianfan, MiniMax, Doubao, Moonshot, OpenAI-compatible. Setup + Q&A + MCP tool calling. |
 | **AI Execution Generator** | Natural language → task flow generation. Multi-turn chat, Processor browser, selective context, connection caching. |
-| **MCP** | Standard MCP Tool Server (Streamable-HTTP). MCP client for all LLM providers. OOTB tools: weather query, daily almanac. |
+| **MCP** | Standard MCP Tool Server (Streamable-HTTP). Publish static files as authenticated MCP resources. MCP client for all LLM providers. OOTB tools: weather query, daily almanac. |
 | **HTTP / Network** | Configurable requests, response extraction, OAuth2/PKCE, Basic Auth, XSRF. |
 | **Email** | SMTP send (CC/BCC, HTML, attachments). IMAP receive (filter, attachment download). |
-| **OCR & Captcha** | Image text extraction (paddleocr/rapidocr/easyocr). Captcha solving (ddddocr). |
 | **Mouse & GUI** (PyAutoGUI) | Click, scroll, position query. |
 | **Execution Control** | Init params, nested execution, conditional stop/jump, `IF_ELSE` branching, loops, shell commands. |
 | **Portable Runtime** | Self-contained, lightweight engine split out of PETP — runs a single Execution headless (incl. Selenium), decoupled from GUI/HTTP. Ideal for RPA: author & test in the GUI, run lightweight in `portable/`. `cp -r` into any Python project or `cf push` to Cloud Foundry; GUI-authored YAML runs unchanged. |
@@ -271,6 +276,8 @@ Chrome binaries (`chrome-headless-shell` + `chromedriver`, from [Chrome for Test
 
 PETP exposes executions as MCP tools via Streamable-HTTP on port 8866.
 
+Authenticated clients can also list and read published files under `mcp_resources/` using `petp://resources/` URIs. See [MCP & HTTP API](docs/mcp-integration.md) for text and binary responses.
+
 > **🔒 Auth is fail-closed.** When `http_request_token` is unset in `petpconfig.yaml`, every protected endpoint (`/petp/*`, `/mcp`) returns `501 Not Configured`. Set a token before exposing the server (e.g. via Tailscale Funnel). Send it as `Authorization: Bearer <token>` on every request.
 
 > **🔒 Token from the environment.** `http_request_token` supports `${ENV_VAR}` references — set `http_request_token: ${PETP_HTTP_TOKEN}` and export `PETP_HTTP_TOKEN` to keep the real token out of the YAML. Generate a strong token with `python tools/gen_token.py` (32 bytes, URL-safe). `ai_api_key` uses the same `${ENV}` mechanism (`utils/SecretUtil.py`).
@@ -351,7 +358,7 @@ curl -X POST http://localhost:8866/petp/exec \
 | Endpoint | Description |
 |----------|-------------|
 | `GET /health` | Health check |
-| `GET,POST /mcp` | MCP Tool Server (Streamable-HTTP) — `initialize`, `ping`, `tools/list`, `tools/call` |
+| `GET,POST /mcp` | MCP Tool Server (Streamable-HTTP) — `initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read` |
 | `GET /.well-known/oauth-protected-resource` | OAuth2 metadata (RFC 9728); 404 in static-token mode |
 | `GET /petp/tools` | List exposed tools |
 | `POST /petp/exec` | Trigger execution or pipeline |

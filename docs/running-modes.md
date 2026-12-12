@@ -99,7 +99,7 @@ Defaults (set only when not already defined):
 Optional overrides:
 
 ```bash
-PYTHON_BIN=python3.14 PETP_ECHO_ENV=1 ./scripts/macos/start_petp.sh gui
+PYTHON_BIN=python3.15 PETP_ECHO_ENV=1 ./scripts/macos/start_petp.sh gui
 PYTHONMALLOC=malloc ./scripts/macos/start_petp.sh background --run-pipeline OOTB_TEST_PIPLINE_BG --no-http
 ```
 
@@ -193,7 +193,7 @@ Docker auto-enables headless mode (`PETP_HEADLESS=true` in Dockerfile).
 
 | File | Purpose |
 |------|---------|
-| `Dockerfile` | Multi-arch image (Python 3.14-slim) |
+| `Dockerfile` | Multi-arch image (Python 3.15.3-slim) |
 | `build/docker_build.sh` | One-command build (buildx + QEMU) |
 | `requirements-docker.txt` | Headless dependencies |
 

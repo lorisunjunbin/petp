@@ -61,9 +61,6 @@ class CodeExplainerUtil:
             ('lambda_finder', '(rowc1, rowc2, p)', 'return '),
             ('lambda_merge_matched', '(rowc1, rowc2, p)', 'return '),
         ],
-        'OCR': [
-            ('filter_func', '(line, p)', ''),
-        ],
         'FIND_THEN_CLICK': [
             ('by_condition', '(p, ele)', ''),
             ('skip_if_fn', '(p)', ''),

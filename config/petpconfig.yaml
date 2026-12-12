@@ -7,7 +7,7 @@
 application:
   # ---- 基本信息 / Basic info ----
   app_name: petp                       # 应用名称 App name
-  version: 1.5.1                       # 版本号 Version
+  version: 1.5.2                       # 版本号 Version
   author: sunjunbin@DalianChina        # 作者 Author
   email: 6099012@qq.com                # 邮箱 Email
   cell: +86-13478653323                # 联系电话 Phone

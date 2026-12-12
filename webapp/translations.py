@@ -23,8 +23,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "zh": "将任意工作流变成 MCP 工具 — 可被任何 Agent 调用。",
     },
     "index_hero_text": {
-        "en": "PETP is a pipeline execution runtime that exposes every automation as a typed MCP tool. AI agents can discover, invoke, and chain your real business operations — while processors inside each task can call LLMs themselves for intelligent decision-making. Author and test flows visually in the desktop GUI, then run them anywhere with the split-out <strong>portable</strong> runtime — a self-contained, lightweight engine that executes a single flow headless (including browser automation), making it a natural fit for RPA. With built-in OCR, captcha handling, and conditional flow control.",
-        "zh": "PETP 是一个流水线执行运行时，将每个自动化任务暴露为带类型的 MCP 工具。AI Agent 可以发现、调用并编排你的真实业务操作——同时任务内部的处理器也可以自主调用 LLM 进行智能决策。流程在桌面 GUI 中可视化编辑与测试，再借助分离出的 <strong>便携（portable）</strong>运行时随处运行——一个自包含的轻量引擎，可 headless 执行单个流程（含浏览器自动化），作为 RPA 任务极为合适。内置 OCR、验证码处理与条件流程控制。",
+        "en": "PETP is a pipeline execution runtime that exposes every automation as a typed MCP tool. AI agents can discover, invoke, and chain your real business operations — while processors inside each task can call LLMs themselves for intelligent decision-making. Author and test flows visually in the desktop GUI, then run them anywhere with the split-out <strong>portable</strong> runtime — a self-contained, lightweight engine that executes a single flow headless (including browser automation), making it a natural fit for RPA. V1.5.2 runs on Python 3.15.3 and supports image input for vision-capable LLMs and conditional flow control.",
+        "zh": "PETP 是一个流水线执行运行时，将每个自动化任务暴露为带类型的 MCP 工具。AI Agent 可以发现、调用并编排你的真实业务操作——同时任务内部的处理器也可以自主调用 LLM 进行智能决策。流程在桌面 GUI 中可视化编辑与测试，再借助分离出的 <strong>便携（portable）</strong>运行时随处运行——一个自包含的轻量引擎，可 headless 执行单个流程（含浏览器自动化），作为 RPA 任务极为合适。V1.5.2 使用 Python 3.15.3，支持向视觉大模型传入图像以及条件流程控制。",
     },
     "index_cta_primary":   {"en": "Explore Architecture", "zh": "了解架构"},
     "index_cta_secondary": {"en": "Browse Shared Files",  "zh": "浏览共享文件"},
@@ -102,8 +102,6 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "scenario_devops_desc":{"en": "Expose CI pipeline triggers, deployment scripts, log fetchers, and health-checks as MCP tools. Let Copilot or a chat agent coordinate complex release workflows.", "zh": "将 CI 触发、部署脚本、日志拉取和健康检查暴露为 MCP 工具，让 Copilot 或对话 Agent 协调复杂发布流程。"},
     "scenario_pa_name":    {"en": "Personal Productivity",    "zh": "个人生产力"},
     "scenario_pa_desc":    {"en": "A lightweight personal MCP tool-set on your MacBook: web scraping, local file management, calendar data extraction, and LLM-powered daily brief generation.", "zh": "MacBook 上的轻量个人 MCP 工具集：网页抓取、本地文件管理、日历数据提取与 LLM 驱动的每日简报生成。"},
-    "scenario_ocr_name":   {"en": "Web Form & Captcha Bot",   "zh": "表单填写与验证码自动化"},
-    "scenario_ocr_desc":   {"en": "Use OCR to extract text from scanned documents or screen captures, and the CAPTCHA processor to handle login gates. Combine with Selenium and GO_TO_TASK to automate form workflows end-to-end — retrying on failure without writing a line of code.", "zh": "通过 OCR 从扫描件或截图中提取文字，CAPTCHA 处理器应对登录验证码。结合 Selenium 与 GO_TO_TASK 实现端到端表单自动化——失败自动重试，无需编写一行代码。"},
     "scenario_mcp_name":   {"en": "On-Device AI + MCP Tools", "zh": "端侧 AI + MCP 工具"},
     "scenario_mcp_desc":   {"en": "Deploy PETP as a Docker-based MCP Tool Server on your NAS. Connect from on-device AI apps (e.g. LSnote with Gemma 4 on-device model) to call tools on demand — web scraping, document processing, email sending — all without cloud round-trips.", "zh": "将 PETP 打包为 Docker 镜像部署到 NAS 作为标准 MCP Tool Server。端侧 AI 应用（如内嵌 Gemma 4 模型的 LSnote）按需调用工具——网页抓取、文档处理、邮件发送——无需云端中转。"},
 
@@ -196,6 +194,10 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "install_custom":  {"en": "Custom: combine any group files with", "zh": "自定义：任意组合分组文件，使用"},
 
     # ── About — changelog entries (2026) ────────────────────────────
+    "cl_2026_12_release_152": {
+        "en": "<strong>V1.5.2 — Python 3.15.3 and dependency upgrades</strong>: pinned direct dependencies and five complete dependency locks, Docker installation from locks, and MCP 2.x client compatibility. Local OCR/CAPTCHA processors have been removed; migrate affected executions through the GUI to vision-capable LLMs. Authenticated MCP clients can now list and read static files published under <code>mcp_resources/</code>.",
+        "zh": "<strong>V1.5.2 — Python 3.15.3 与依赖升级</strong>：固定直接依赖与五套完整依赖锁文件，Docker 使用锁文件安装，适配 MCP 2.x 客户端。本地 OCR/CAPTCHA 处理器已移除，请通过 GUI 将相关 Execution 迁移至支持图像输入的大模型。已认证 MCP 客户端可列出并读取 <code>mcp_resources/</code> 中发布的静态文件。",
+    },
     "cl_2026_11_mcp_oauth_discovery": {
         "en": "<strong>MCP OAuth2 discovery (RFC 9728)</strong>: PETP now completes the MCP authorization handshake as a resource server — a <code>401</code> carries a <code>WWW-Authenticate: Bearer resource_metadata=\"…\"</code> header and a new public <code>GET /.well-known/oauth-protected-resource</code> endpoint advertises the authorization server, so spec-compliant MCP clients (Claude, MCP Inspector) auto-discover your IdP and run the OAuth flow. Reuses the existing <code>oauth2_issuer</code> / <code>oauth2_audience</code> config (no new fields) and honors reverse-proxy headers (Tailscale Funnel); static-token mode advertises bare <code>Bearer</code> and the endpoint returns 404. Both GUI and headless servers.",
         "zh": "<strong>MCP OAuth2 发现（RFC 9728）</strong>：PETP 作为资源服务器完成 MCP 授权握手——<code>401</code> 响应携带 <code>WWW-Authenticate: Bearer resource_metadata=\"…\"</code> 头，新增公开端点 <code>GET /.well-known/oauth-protected-resource</code> 对外声明授权服务器，符合规范的 MCP 客户端（Claude、MCP Inspector）据此自动发现 IdP 并执行 OAuth 流程。复用现有 <code>oauth2_issuer</code> / <code>oauth2_audience</code> 配置（无新增字段），并识别反向代理头（Tailscale Funnel）；静态令牌模式对外为裸 <code>Bearer</code>，端点返回 404。GUI 与无头服务均覆盖。",
@@ -434,7 +436,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     },
 
     # ── About — bottom CTA ───────────────────────────────────────
-    "about_cta_title": {"en": "Python 3.14 · MIT License", "zh": "Python 3.14 · MIT 许可证"},
+    "about_cta_title": {"en": "Python 3.15.3 · MIT License", "zh": "Python 3.15.3 · MIT 许可证"},
     "about_cta_text":  {
         "en": "Cross-platform — macOS (Apple Silicon &amp; Intel) and Windows. ChromeDriver in <code>webdriver/darwin/</code> or <code>webdriver/win32/</code>. Port 8866 configurable in <code>petpconfig.yaml</code>.",
         "zh": "跨平台——macOS（Apple Silicon 和 Intel）及 Windows。ChromeDriver 放在 <code>webdriver/darwin/</code> 或 <code>webdriver/win32/</code>。端口 8866 可在 <code>petpconfig.yaml</code> 中配置。",

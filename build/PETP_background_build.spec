@@ -37,7 +37,7 @@ a = Analysis(
         'botocore', 'notebook', 'ipython', 'pytest', 'doctest',
         'wx', 'tkinter', 'PyQt5', 'PySide2',
         'sklearn', 'scikit-learn', 'tensorflow', 'torch', 'torchvision',
-        'sqlalchemy', 'easyocr',
+        'sqlalchemy',
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
