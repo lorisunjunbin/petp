@@ -48,7 +48,7 @@ python tools/migrate_params.py --path /your/custom/executions/folder
 | `resp_func_body` / `filter_func_body` / `convert_func_body` | `resp_fn` / `filter_fn` / `convert_fn` | HTTP_REQUEST |
 | `given_collection` | `source_key` | DATA_MAPPING, DATA_FILTER, DATA_GROUPBY, DATA_MASKING, DATA_MULTI_MASKING |
 | `lambda` | `map_fn` / `filter_fn` | DATA_MAPPING, DATA_FILTER |
-| `output_key` / `result_key` | `data_key` | RUN_SSH_COMMAND, CAPTCHA |
+| `output_key` / `result_key` | `data_key` | RUN_SSH_COMMAND |
 | `key_name_gemini` / `api_key_name` | `api_key_env` | AI_LLM_GEMINI_SETUP, AI_LLM_DEEPSEEK_SETUP, AI_LLM_ZHIPU_SETUP |
 | `verify: "Y\|N"` | `verify: "yes\|no"` | HTTP_REQUEST（值规范化） |
 

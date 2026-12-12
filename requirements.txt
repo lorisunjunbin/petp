@@ -18,10 +18,9 @@
 -r requirements/ai-deepseek.txt
 -r requirements/ai-ollama.txt
 -r requirements/ai-zhipu.txt
+-r requirements/ai-anthropic.txt
 -r requirements/mcp.txt
 -r requirements/javascript.txt
--r requirements/ocr.txt
--r requirements/captcha.txt
 -r requirements/video-download.txt
 -r requirements/http-service.txt
 -r requirements/auth.txt

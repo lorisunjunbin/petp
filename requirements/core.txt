@@ -1,8 +1,9 @@
 # [Core] 核心框架 - 运行时必需
-pyyaml                    # YAML 序列化 (core.definition.yamlro)
-ruamel.yaml               # YAML round-trip 读写，保留注释 (utils.SystemConfig)
-cryptocode                # 加密解密 (core.processor)
-croniter                  # Cron表达式解析 (core.cron.cron)
-cron-descriptor           # Cron表达式可读化 (mvp.presenter.PETPPresenter)
-python-dateutil           # 日期工具 (utils.DateUtil)
-cnlunar                   # 中国农历/黄历 (scripts/get_almanac.py)
+cachetools==8.0.5          # 表达式、MCP 会话缓存
+pyyaml==6.0.4             # YAML 序列化 (core.definition.yamlro)
+ruamel.yaml==0.19.1       # YAML round-trip 读写，保留注释 (utils.SystemConfig)
+cryptocode==0.1           # 加密解密 (core.processor)
+croniter==7.0.0           # Cron表达式解析 (core.cron.cron)
+cron-descriptor==2.3.14   # Cron表达式可读化 (mvp.presenter.PETPPresenter)
+python-dateutil==4.0.0    # 日期工具 (utils.DateUtil)
+cnlunar==0.2.5            # 中国农历/黄历 (scripts/get_almanac.py)

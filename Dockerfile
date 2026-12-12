@@ -20,7 +20,7 @@
 #   docker run --rm -p 8866:8866 petp-background:amd64
 # ──────────────────────────────────────────────────────────────────────────────
 
-ARG PYTHON_VERSION=3.14
+ARG PYTHON_VERSION=3.15.3
 FROM --platform=$TARGETPLATFORM python:${PYTHON_VERSION}-slim
 
 # Build-time metadata injected automatically by buildx
@@ -79,11 +79,10 @@ RUN echo "CHROMIUM_CACHEBUST=${CHROMIUM_CACHEBUST}" \
  && chromedriver --version
 
 # ── Python dependencies ────────────────────────────────────────────────────────
-# Use requirements-docker.txt (strips X11-only packages: pyautogui, pyperclip)
-COPY requirements-docker.txt /app/requirements-docker.txt
-COPY requirements/ /app/requirements/
+# Use the Python 3.15.3 lock (strips X11-only packages: pyautogui, pyperclip)
+COPY requirements-docker.lock /app/requirements-docker.lock
 RUN pip install --upgrade pip setuptools wheel \
- && pip install -r /app/requirements-docker.txt
+ && pip install -r /app/requirements-docker.lock
 
 # ── Application source ─────────────────────────────────────────────────────────
 COPY . /app

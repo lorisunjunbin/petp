@@ -2,6 +2,8 @@
 
 This web project is designed to introduce PETP from three perspectives: technical architecture, core features, and applicable scenarios.
 
+The introduction covers [V1.5.2](../docs/releases/V1.5.2.md): Python 3.15.3, dependency locks, MCP static resources, and migration from local OCR/CAPTCHA to vision-capable LLMs.
+
 Lightweight Flask web app for PETP with:
 - public landing pages (`/`, `/about`)
 - session-based login for the file viewer (`/login` -> `/fileviewer`)
@@ -10,7 +12,9 @@ Lightweight Flask web app for PETP with:
 ### Local Run
 
 ```bash
-pip install -r requirements.txt
+uv venv --python 3.15.3
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+uv pip install -r requirements.lock
 python app.py
 ```
 
@@ -37,7 +41,7 @@ Tip:
 
 ### Docker (Standalone Image)
 
-- Base image: `python:3.14-slim`
+- Base image: `python:3.15.3-slim`
 - Build step runs `scripts/prepare_assets.py` to copy required images from `build_assets/` to `static/images/` (no external dependencies at runtime).
 
 **Image assets managed in `build_assets/`:**

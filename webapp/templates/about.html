@@ -270,7 +270,9 @@
         <div class="code-block">
 <pre><code><span class="cm"># 1. Install dependencies</span>
 pip install -U uv
-uv pip install -r requirements.txt
+uv venv --python 3.15.3
+source .venv/bin/activate
+uv pip install -r requirements.lock
 
 <span class="cm"># 2. Run GUI</span>
 python PETP.py
@@ -360,14 +362,6 @@ python PETP_background.py</code></pre>
             <tr>
                 <td>Data Visualization</td>
                 <td>Charts and plots via Matplotlib.</td>
-            </tr>
-            <tr>
-                <td>OCR</td>
-                <td>Extract text from images (no API key). Backends: <code style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">paddleocr</code>, <code style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">rapidocr</code>, <code style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">easyocr</code>. Image preprocessing: binarize, denoise, sharpen, upscale, adaptive, auto.</td>
-            </tr>
-            <tr>
-                <td>Captcha</td>
-                <td>Captcha recognition via <code style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">ddddocr</code> — text OCR, slider, object-detection modes.</td>
             </tr>
             <tr>
                 <td>Execution Control</td>
@@ -536,19 +530,15 @@ python PETP_background.py</code></pre>
         </div>
         <div class="dep-chip">
             <div class="dep-chip-name">ai-zhipu.txt</div>
-            <div class="dep-chip-desc">zai (Zhipu Z.AI)</div>
+            <div class="dep-chip-desc">zai-sdk (Zhipu Z.AI)</div>
+        </div>
+        <div class="dep-chip">
+            <div class="dep-chip-name">ai-anthropic.txt</div>
+            <div class="dep-chip-desc">anthropic (Anthropic / Zhipu / Hyperspace)</div>
         </div>
         <div class="dep-chip">
             <div class="dep-chip-name">mcp.txt</div>
-            <div class="dep-chip-desc">mcp protocol</div>
-        </div>
-        <div class="dep-chip">
-            <div class="dep-chip-name">ocr.txt</div>
-            <div class="dep-chip-desc">rapidocr-onnxruntime, numpy, scipy</div>
-        </div>
-        <div class="dep-chip">
-            <div class="dep-chip-name">captcha.txt</div>
-            <div class="dep-chip-desc">ddddocr</div>
+            <div class="dep-chip-desc">mcp, httpx2</div>
         </div>
         <div class="dep-chip">
             <div class="dep-chip-name">http-service.txt</div>
@@ -577,13 +567,13 @@ python PETP_background.py</code></pre>
             <h3>{{ t('install_options_title') }}</h3>
             <ul class="cap-list">
                 <li>Full (GUI desktop): <code
-                        style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">requirements.txt</code>
+                        style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">requirements.lock</code>
                 </li>
                 <li>Background service: <code
-                        style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">requirements-nogui.txt</code>
+                        style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">requirements-nogui.lock</code>
                 </li>
                 <li>Docker / headless: <code
-                        style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">requirements-docker.txt</code>
+                        style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">requirements-docker.lock</code>
                 </li>
                 <li>Custom: combine any group files with <code
                         style="font-size:12px;background:#f3f4f6;padding:1px 5px;border-radius:3px">-r</code></li>
@@ -593,7 +583,9 @@ python PETP_background.py</code></pre>
         <div class="split-panel-code">
             <pre class="code-block" style="margin:0;padding:0;background:transparent;border:none"><span class="cm"># Recommended: uv (fast)</span>
 <span class="kw">pip</span> install -U uv
-<span class="kw">uv</span> pip install -r requirements.txt
+<span class="kw">uv</span> venv --python 3.15.3
+source .venv/bin/activate
+<span class="kw">uv</span> pip install -r requirements.lock
 
 <span class="cm"># Custom combination</span>
 <span class="kw">uv</span> pip install \
@@ -603,6 +595,7 @@ python PETP_background.py</code></pre>
 
 <span class="cm"># Pin versions for reproducible builds</span>
 <span class="kw">uv</span> pip compile requirements.txt \
+  --python-version 3.15.3 --universal --no-annotate --no-strip-extras \
   -o requirements.lock</pre>
         </div>
     </div>
@@ -688,6 +681,7 @@ python PETP_background.py</code></pre>
             </tr>
             </thead>
             <tbody>
+            <tr><td>2026-12</td><td>{{ t('cl_2026_12_release_152') | safe }}</td></tr>
             <tr><td>2026-11</td><td>{{ t('cl_2026_11_mcp_oauth_discovery') | safe }}</td></tr>
             <tr><td>2026-11</td><td>{{ t('cl_2026_11_mcp_tools') | safe }}</td></tr>
             <tr><td>2026-09</td><td>{{ t('cl_2026_09_oauth2_jwt') | safe }}</td></tr>

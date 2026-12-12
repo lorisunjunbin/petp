@@ -3,6 +3,6 @@
 #   FIND_MULTI_THEN_CLICK, FIND_MULTI_THEN_COLLECT, GO_TO_PAGE,
 #   GO_BACK, GET_COOKIE, SCREENSHOT, CLOSE_CHROME, ENTER_FULLSCREEN,
 #   MOVE_TO_IFRAME, WAIT_FOR, FILE_CHOOSER
-selenium                  # 浏览器自动化 (utils.SeleniumUtil)
-urllib3                   # HTTP连接池 (utils.SeleniumUtil)
-Pillow                    # 图像处理/截图 (utils.SeleniumUtil)
+selenium==4.55.0          # 浏览器自动化 (utils.SeleniumUtil)
+urllib3==2.8.0            # HTTP连接池 (utils.SeleniumUtil)
+Pillow==13.0.0            # 图像处理/截图 (utils.SeleniumUtil)

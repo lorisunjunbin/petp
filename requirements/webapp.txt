@@ -1,6 +1,6 @@
 # [Web App] Web应用界面
 # webapp: app.py
-Flask                     # Web框架 (webapp.app)
-flask-httpauth            # HTTP认证 (webapp.app)
-werkzeug                  # WSGI工具 (webapp.config)
-gunicorn                  # WSGI服务器部署
+Flask==3.1.3              # Web框架 (webapp.app)
+flask-httpauth==4.8.1     # HTTP认证 (webapp.app)
+werkzeug==3.1.9           # WSGI工具 (webapp.config)
+gunicorn==27.0.1          # WSGI服务器部署

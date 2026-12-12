@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.15.3-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -7,13 +7,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt /app/requirements.txt
+COPY requirements.lock /app/requirements.lock
 # Use a China mirror + generous timeout/retries — the default PyPI index is slow
 # and TLS-flaky from CN networks, causing "SSL: UNEXPECTED_EOF_WHILE_READING".
 RUN pip install --no-cache-dir \
     --index-url https://mirrors.aliyun.com/pypi/simple \
     --timeout 120 --retries 5 \
-    -r /app/requirements.txt
+    -r /app/requirements.lock
 
 COPY . /app
 

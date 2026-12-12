@@ -9,7 +9,7 @@ import argparse
 CJK_RE = re.compile(r'[\u4e00-\u9fff]')
 ALLOW_TOKENS = {
     'URL', 'JSON', 'HTTP', 'HTTPS', 'API', 'SQL', 'CSV', 'XLSX', 'Excel', 'Chrome',
-    'SFTP', 'SSH', 'OCR', 'MCP', 'LLM', 'Gemini', 'DeepSeek', 'Ollama', 'ZhipuAI',
+    'SFTP', 'SSH', 'MCP', 'LLM', 'Gemini', 'DeepSeek', 'Ollama', 'ZhipuAI',
     'data_chain', 'xpath', 'id', 'css', 'markdown', 'zip', 'png', 'base64', 'base85',
     'hexlify', 'a85', 'base16', 'base32', 'base32hex', 'Top-p', 'Python', 'YouTube',
     'OAuth', 'XSRF', 'CSRF', 'Session', 'dict', 'list'

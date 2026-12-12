@@ -99,7 +99,7 @@ chmod +x scripts/macos/start_petp.sh scripts/macos/start_petp_gui.sh scripts/mac
 自定义覆盖：
 
 ```bash
-PYTHON_BIN=python3.14 PETP_ECHO_ENV=1 ./scripts/macos/start_petp.sh gui
+PYTHON_BIN=python3.15 PETP_ECHO_ENV=1 ./scripts/macos/start_petp.sh gui
 PYTHONMALLOC=malloc ./scripts/macos/start_petp.sh background --run-pipeline OOTB_TEST_PIPLINE_BG --no-http
 ```
 
@@ -193,7 +193,7 @@ Docker 自动启用无头模式（Dockerfile 中 `PETP_HEADLESS=true`）。
 
 | 文件 | 用途 |
 |------|------|
-| `Dockerfile` | 多架构镜像（Python 3.14-slim） |
+| `Dockerfile` | 多架构镜像（Python 3.15.3-slim） |
 | `build/docker_build.sh` | 一键构建（buildx + QEMU） |
 | `requirements-docker.txt` | 无头依赖 |
 

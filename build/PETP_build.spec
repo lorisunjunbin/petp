@@ -37,7 +37,7 @@ a = Analysis(
     excludes=[
         'botocore', 'notebook', 'ipython', 'pytest', 'doctest',
         'sklearn', 'scikit-learn', 'tensorflow', 'torch', 'torchvision',
-        'sqlalchemy', 'PyQt5', 'PySide2', 'easyocr',
+        'sqlalchemy', 'PyQt5', 'PySide2',
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
