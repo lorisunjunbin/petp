@@ -353,6 +353,7 @@ class BackgroundRuntime:
                 logging.info('[ %s ]<< Execution %s: %s < %s', pipeline_name, idx, execution_name, 'DONE' if result["ok"] else 'FAILED')
 
                 if not result["ok"]:
+                    self._cleanup_data_chain_drivers(result.get("data", {}))
                     logging.info('<<<<<<<<<<<<<<<<<<<<<-  FAILED RUN Pipeline: %s - >>>>>>>>>>>>>>>>>>>>>', pipeline_name)
                     return self._result(
                         False,
@@ -365,6 +366,7 @@ class BackgroundRuntime:
                 data_chain = result["data"]
         except Exception as e:
             logging.exception("Pipeline failed: %s", pipeline_name)
+            self._cleanup_data_chain_drivers(data_chain)
             return self._result(False, data_chain, f"Pipeline failed: {pipeline_name}, error: {e}", started)
 
         logging.info('<<<<<<<<<<<<<<<<<<<<<-  Successfully RUN Pipeline: %s - >>>>>>>>>>>>>>>>>>>>>', pipeline_name)
@@ -442,7 +444,10 @@ class BackgroundRuntime:
 
         resp_key = HTTP_RESPONSE_KEY
         if resp_key in data_chain:
-            return data_chain[data_chain[resp_key]]
+            # resp_key points at the name of another data_chain key. That target
+            # may be absent if the producing task never ran — .get avoids a
+            # KeyError here on the success return path (outside any try block).
+            return data_chain.get(data_chain[resp_key], {})
 
         result = {}
         for key, value in data_chain.items():
