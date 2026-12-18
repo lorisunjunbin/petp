@@ -7,6 +7,8 @@ import time
 import zipfile
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from core.processor import Processor
 from utils.CodeExplainerUtil import CodeExplainerUtil
@@ -48,6 +50,17 @@ class HTTP_REQUESTProcessor(Processor):
 
     _OAUTH2_EXPIRY_MARGIN_SECONDS = 30
 
+    @staticmethod
+    def _new_session() -> requests.Session:
+        session = requests.Session()
+        # transient TLS/connection drops (e.g. flaky free endpoints like wttr.in) retry instead of failing the run
+        retry = Retry(total=3, backoff_factor=0.5,
+                      status_forcelist=(502, 503, 504), allowed_methods=None)
+        adapter = HTTPAdapter(max_retries=retry)
+        session.mount('https://', adapter)
+        session.mount('http://', adapter)
+        return session
+
     def get_category(self) -> str:
         return super().CATE_HTTP
 
@@ -64,10 +77,10 @@ class HTTP_REQUESTProcessor(Processor):
         if self.has_param('session_key'):
             session = self.get_data(self.get_param('session_key'))
             if session is None:
-                session = requests.Session()
+                session = self._new_session()
                 self.populate_data(self.get_param('session_key'), session)
         else:
-            session = requests.Session()
+            session = self._new_session()
 
         if self.has_param('headers'):
             headers = self.str2dict(self.expression2str(self.get_param('headers')))
