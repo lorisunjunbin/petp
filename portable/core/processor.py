@@ -28,7 +28,7 @@ class Processor:
     # ciphertext. Override via env var PETP_SALT or ~/.petp/secret to make
     # encrypted passwords actually secret (the default value is public).
     _DEFAULT_SALT: str = 'petpisawesome'
-    SALT: str = _DEFAULT_SALT
+    SALT: str = os.environ.get('PETP_SALT') or _DEFAULT_SALT
     _salt_resolved: bool = False
 
     TPL: str
