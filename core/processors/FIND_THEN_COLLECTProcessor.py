@@ -5,7 +5,7 @@ from utils.SeleniumUtil import SeleniumUtil
 
 
 class FIND_THEN_COLLECTProcessor(Processor):
-    TPL: str = '{"find_by":"id|xpath|css","identity":"","value_type":"text|value|any", "value_key":"name_of_collect", "wait":1, "timeout":10, "chrome_name":"chrome"}'
+    TPL: str = '{"find_by":"id|xpath|css","identity":"","value_type":"text|value|any", "value_key":"name_of_collect", "wait":1, "timeout":10, "skip_timeout_error":"yes|no", "timeout_msg":"", "chrome_name":"chrome"}'
 
     DESC = '''
         Find a single element via selenium and collect its text, value, or any property/attribute, then store to data_chain.
@@ -16,6 +16,9 @@ class FIND_THEN_COLLECTProcessor(Processor):
         - value_key: key of data_chain to store the collected value (supports expression)
         - timeout: max seconds to wait for the element to appear (default: 10)
         - wait: extra wait in seconds before locating the element (default: 1)
+        - skip_timeout_error: "no" raises when the element or collected value is missing;
+          absent or "yes" preserves optional collection behavior (default: "yes")
+        - timeout_msg: optional business message appended when required collection fails
     '''
 
     def get_category(self) -> str:
@@ -52,3 +55,8 @@ class FIND_THEN_COLLECTProcessor(Processor):
             self.append_data_for_loop(value_key, valueCollected)
         else:
             self.populate_data(value_key, valueCollected)
+
+        if self.get_param('skip_timeout_error') == 'no' and (valueCollected is None or valueCollected == ''):
+            self.fail_or_skip('required value %r missing after %ss: %s -> %s'
+                              % (value_key, time_out, collectby, identity), False,
+                              prefix='FIND_THEN_COLLECT', timeout_msg=self.resolve_timeout_msg(time_out))

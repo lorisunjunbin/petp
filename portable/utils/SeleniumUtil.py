@@ -422,9 +422,10 @@ class SeleniumUtil:
     @staticmethod
     def get_property_or_attribute(ele, key):
         try:
-            return ele.get_property(key)
-        except:
+            value = ele.get_property(key)
+        except Exception:
             return ele.get_attribute(key)
+        return value if value is not None else ele.get_attribute(key)
 
     @staticmethod
     def move_to_crm_target_frame(crmurl):

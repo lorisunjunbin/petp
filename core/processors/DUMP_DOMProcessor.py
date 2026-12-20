@@ -43,6 +43,19 @@ class DUMP_DOMProcessor(Processor):
             logging.info('[DUMP_DOM] current URL: %s', chrome.current_url)
             logging.info('[DUMP_DOM] viewport: %s',
                          chrome.execute_script('return [window.innerWidth, window.innerHeight]'))
+            logging.info('[DUMP_DOM] window: %s, windows: %s, browser version: %s',
+                         chrome.current_window_handle, chrome.window_handles,
+                         chrome.capabilities.get('browserVersion'))
+            context = chrome.execute_script("""
+                return {url: location.href, frame: window.name,
+                  frames: Array.from(document.querySelectorAll('iframe,frame')).map(el =>
+                    ({id: el.id, name: el.name, src: el.getAttribute('src')})),
+                  buttons: Array.from(document.querySelectorAll('button,[role="button"]'))
+                    .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')
+                    .map(el => ({text: el.innerText, label: el.getAttribute('aria-label'),
+                                 disabled: !!el.disabled}))};
+            """)
+            logging.info('[DUMP_DOM] frame context: %s', json.dumps(context, ensure_ascii=False))
         except Exception as e:
             logging.info('[DUMP_DOM] url/viewport unavailable: %s', e)
 
