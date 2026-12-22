@@ -953,7 +953,7 @@ class PETPPresenter():
         # covers the screen but isn't really maximised; keep the last normal
         # rect instead. Saved while the frame is still alive.
         try:
-            if not self.v.IsMaximized():
+            if not self.v.IsMaximized() and not self.v.IsIconized():
                 w, h = self.v.GetSize()
                 x, y = self.v.GetPosition()
                 if w >= 1200 and h >= 700:

@@ -128,16 +128,17 @@ def _windows_scale_from_registry():
         return 1.0
 
 
-def _saved_window_rect(model):
-    """Window rect (w, h, x, y) remembered from the last session.
+def _fit_in_area(w, h, x, y, ax, ay, aw, ah):
+    """Clamp (w, h, x, y) into desktop work area (ax, ay, aw, ah); keep title bar reachable."""
+    w = min(w, max(1200, aw))
+    h = min(h, max(700, ah))
+    if x is None or y is None:
+        x, y = ax + (aw - w) // 2, ay + (ah - h) // 2
+    return w, h, max(ax, min(x, ax + aw - w)), max(ay, min(y, ay + ah - h))
 
-    Reads the single config item ``window_rect`` — a "w,h,x,y" string saved
-    on close. Returns None when there is no usable memory (never saved,
-    malformed, below the 1200x700 floor, or no longer fitting the current
-    monitor) so the caller falls back to the 80%-of-screen rule. x/y may be
-    None when the size is valid but the position is off-screen (caller
-    centres instead).
-    """
+
+def _saved_window_rect(model):
+    """Window rect (w, h, x, y) remembered from the last session, clamped to desktop."""
     raw = getattr(model, 'window_rect', None)
     if not raw or not isinstance(raw, str):
         return None
@@ -147,17 +148,17 @@ def _saved_window_rect(model):
         return None
     if w < 1200 or h < 700:
         return None
-    screen = wx.Display(0).GetGeometry()
-    # The remembered values come straight from GetSize()/GetPosition() and go
-    # back straight into SetSize()/MoveWindow() — compare them against the
-    # physical screen as-is (no scale factor round-trip, which would double
-    # the DPI math and wrongly reject valid rects).
+    idx = wx.Display.GetFromPoint(wx.Point(x + w // 2, y + h // 2))
+    display = wx.Display(idx if idx != wx.NOT_FOUND else 0)
+    screen = display.GetGeometry()
     if w > screen.width or h > screen.height:
-        return None  # remembered size no longer fits the current monitor
-    if x >= screen.width or y >= screen.height \
-            or x + w <= 0 or y + h <= 0:
-        return (w, h, None, None)  # size ok, position fully off-screen
-    return (w, h, x, y)
+        return None  # remembered size no longer fits the target monitor
+    area = display.GetClientArea()
+    if area.width <= 0 or area.height <= 0:
+        area = screen
+    if idx == wx.NOT_FOUND:
+        x = y = None  # centre on primary when drifted off all monitors
+    return _fit_in_area(w, h, x, y, area.x, area.y, area.width, area.height)
 
 
 def build_view(model):
@@ -170,10 +171,7 @@ def build_view(model):
         if saved:
             win_w, win_h, win_x, win_y = saved
             view.SetSize((win_w, win_h))
-            if win_x is not None:
-                view.SetPosition((win_x, win_y))
-            else:
-                view.Centre()
+            view.SetPosition((win_x, win_y))
             logging.info(f'Init PETPView - {win_w}x{win_h} DIP at ({win_x},{win_y}) '
                          f'(remembered; screen: {screen.width}x{screen.height} physical, scale {scale})')
         else:
@@ -224,12 +222,6 @@ def _show_when_dpi_stable(view, model=None, timeout_ms=4000):
     try:
         screen = wx.Display(0).GetGeometry()
         saved = _saved_window_rect(model) if model is not None else None
-        if saved:
-            # Remembered values are used AS-IS (same semantics round-trip as
-            # GetSize at save time — physical on Windows).
-            want_w, want_h = saved[0], saved[1]
-        else:
-            want_w, want_h = int(screen.width * 0.80), int(screen.height * 0.80)
         # Set the PHYSICAL size via Win32 directly. wx's DIP bookkeeping for a
         # still-hidden frame can lag the settled Win32 DPI on RDP (scale
         # reports 1.5 but SetSize renders 1:1), so DIP math lands wrong;
@@ -244,15 +236,22 @@ def _show_when_dpi_stable(view, model=None, timeout_ms=4000):
                         ("dwFlags", wintypes.DWORD)]
 
         hwnd = view.GetHandle()
-        mon = ctypes.windll.user32.MonitorFromWindow(hwnd, 1)
+        if saved:
+            want_w, want_h, mx, my = saved
+            rc = wintypes.RECT(mx, my, mx + want_w, my + want_h)
+            mon = ctypes.windll.user32.MonitorFromRect(ctypes.byref(rc), 1)
+        else:
+            want_w, want_h = max(1200, int(screen.width * 0.80)), max(700, int(screen.height * 0.80))
+            mx = my = None
+            mon = ctypes.windll.user32.MonitorFromWindow(hwnd, 1)
         mi = _MONITORINFO()
         mi.cbSize = ctypes.sizeof(mi)
         ctypes.windll.user32.GetMonitorInfoW(mon, ctypes.byref(mi))
-        if saved and saved[2] is not None:
-            mx, my = saved[2], saved[3]
-        else:
-            mx = (mi.rcWork.left + mi.rcWork.right - want_w) // 2
-            my = (mi.rcWork.top + mi.rcWork.bottom - want_h) // 2
+        want_w, want_h, mx, my = _fit_in_area(
+            want_w, want_h, mx, my,
+            mi.rcWork.left, mi.rcWork.top,
+            mi.rcWork.right - mi.rcWork.left, mi.rcWork.bottom - mi.rcWork.top,
+        )
         ctypes.windll.user32.MoveWindow(hwnd, mx, my, want_w, want_h, True)
         logging.info(f'Show PETPView at {want_w}x{want_h} physical '
                      f'(DPI settled: {cur} target {target}, remembered: {bool(saved)})')
