@@ -304,11 +304,14 @@ Authenticated clients can also list and read published files under `mcp_resource
 > - **Safe YAML deserialization**: execution/pipeline YAML is loaded via `PETPSafeLoader` (built on `SafeLoader`), which registers constructors for **only** the four project classes — `Execution`, `Task`, `Pipeline`, `Loop`. `yaml.Loader` / `UnsafeLoader` / `FullLoader` are never used, so `!!python/object/apply:...` tags cannot execute arbitrary code at load time — any unregistered tag raises `ConstructorError`. The `!!python/object:...` tags you see in the YAML are cosmetic, not an open `pickle`-style loader.
 
 **Performance (headless/Docker):**
-- Shared thread pool for concurrent tool calls (no per-request executor overhead)
+- Shared thread pool for concurrent tool calls and async `/petp/exec` requests (no per-request executor overhead)
 - Static execution cache — zero filesystem I/O after startup (no stat/mtime checks)
 - Processor class pre-loading on server start (eliminates cold-start latency)
 - Real-time task-level SSE progress notifications during long-running `tools/call`
 - Cached outputSchema parsing (same tool re-called without re-parsing mcp_desc JSON)
+- Listen backlog sized for bursts of new connections; idle keep-alive connections are released after 120 s
+- Concurrent calls of the same tool are isolated: each run works on its own copy of the cached execution
+- A call that times out, or whose streaming client disconnects, is stopped at its next task and closes its browsers
 
 **Built-in MCP Tools:**
 

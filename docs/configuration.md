@@ -32,7 +32,7 @@ All settings are under the `application:` key in `config/petpconfig.yaml`:
 | `nogui_ui_processor_policy` | `skip` | `skip` silently skips GUI processors; `abort` stops the execution on the first GUI processor |
 | `http_port` | `8866` | Port for the built-in HTTP / MCP service |
 | `http_request_token` | _(base64 string)_ | Bearer token required for all HTTP API calls |
-| `http_request_timeout` | `600` | Seconds before an HTTP request times out |
+| `http_request_timeout` | `600` | Seconds before an HTTP request times out; the execution behind a timed-out `tools/call` is then stopped before its next task |
 | `log_level` | `INFO` | Runtime log verbosity |
 | `execute_on_startup` | `false` | Name of an execution to run automatically when the service starts |
 | `ai_provider` | `""` | LLM provider for AI assistant (see below) |

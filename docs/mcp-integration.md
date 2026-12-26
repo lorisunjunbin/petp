@@ -25,6 +25,10 @@ PETP includes a built-in HTTP server on port **8866** that exposes:
 
 **Supported MCP methods:** `initialize`, `notifications/initialized`, `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `resources/templates/list` (JSON-RPC 2.0, single or batch).
 
+**Connections:** keep-alive is supported. The headless service closes an idle connection after 120 seconds; a client simply reconnects on its next request.
+
+**Timeouts:** when a `tools/call` exceeds `http_request_timeout`, the client receives the timeout error (`isError: true`) and the server stops the execution before its next task. The same happens when the client of a streamed call disconnects. A task that is already running finishes first.
+
 ---
 
 ## MCP Client Configuration

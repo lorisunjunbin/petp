@@ -32,7 +32,7 @@
 | `nogui_ui_processor_policy` | `skip` | `skip` 静默跳过 GUI 处理器；`abort` 在遇到第一个 GUI 处理器时停止 |
 | `http_port` | `8866` | 内置 HTTP/MCP 服务端口 |
 | `http_request_token` | _(base64 字符串)_ | 所有 HTTP API 调用需要的 Bearer 令牌 |
-| `http_request_timeout` | `600` | HTTP 请求超时秒数 |
+| `http_request_timeout` | `600` | HTTP 请求超时秒数；`tools/call` 超时后，对应的执行会在下一个任务前停下 |
 | `log_level` | `INFO` | 运行时日志详细程度 |
 | `execute_on_startup` | `false` | 服务启动时自动运行的 Execution 名称 |
 | `ai_provider` | `""` | AI 助手使用的 LLM 提供商（见下方说明） |

@@ -25,6 +25,10 @@ PETP 内置的 HTTP 服务器运行在端口 **8866**，提供：
 
 **支持的 MCP 方法：** `initialize`、`notifications/initialized`、`ping`、`tools/list`、`tools/call`、`resources/list`、`resources/read`、`resources/templates/list`（JSON-RPC 2.0，支持单条或批量）。
 
+**连接：** 支持 keep-alive。无头服务会在连接空闲 120 秒后将其关闭，客户端在下次请求时重新连接即可。
+
+**超时：** `tools/call` 超过 `http_request_timeout` 时，客户端收到超时错误（`isError: true`），服务端会在下一个任务前停下这次执行。流式调用的客户端断开时也是如此。正在执行中的任务会先跑完。
+
 ---
 
 ## MCP 客户端配置

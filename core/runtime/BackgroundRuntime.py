@@ -1,3 +1,4 @@
+import copy
 import json
 import logging
 import time
@@ -35,10 +36,27 @@ class BackgroundRuntime:
         from core.execution import set_static_mode
         set_static_mode(True)
 
+    @staticmethod
+    def _own_copy(execution: Execution) -> Execution:
+        """A shallow copy of a cached execution that a single run may write to.
+
+        ``Execution.get_execution`` serves one shared object per definition (static mode), while a
+        run keeps its state on the execution and its tasks: ``task.data_chain``, ``task.skipped``,
+        ``should_be_stop`` ... On the shared object, two runs of the same execution write into
+        each other's data.
+        """
+        run = copy.copy(execution)
+        run.list = [copy.copy(task) for task in execution.list]
+        loops = getattr(execution, 'loops', None)
+        if loops is not None:
+            run.loops = list(loops)
+        return run
+
     def run_execution(self, execution_name: str, init_data: Optional[dict] = None,
                        progress_queue: Optional[SimpleQueue] = None,
                        trace_id: Optional[str] = None,
-                       apply_output_schema: bool = True) -> dict:
+                       apply_output_schema: bool = True,
+                       cancel_event: Optional[threading.Event] = None) -> dict:
         # Set the trace id on THIS thread (thread-pool workers don't inherit the
         # submitter's contextvars, so it must be set inside the executed call).
         set_trace_id(trace_id)
@@ -46,6 +64,7 @@ class BackgroundRuntime:
         execution = Execution.get_execution(execution_name)
         if execution is None:
             return self._result(False, {}, f"Execution not found: {execution_name}", started)
+        execution = self._own_copy(execution)
 
         data_chain = dict(init_data or {})
         mcp_defaults = execution.expand_mcp_defaults(data_chain)
@@ -67,6 +86,13 @@ class BackgroundRuntime:
         current_type = None     # its processor type
         try:
             while state.has_next():
+                if cancel_event is not None and cancel_event.is_set():
+                    # the caller stopped waiting (request timeout, client gone): end like a manual
+                    # stop, without leaving behind the browsers this run opened
+                    logging.info("Execution: [ %s ] is cancelled by its caller before task: %s",
+                                 execution_name, state.get_sequence())
+                    self._cleanup_data_chain_drivers(data_chain)
+                    break
                 if getattr(execution, "should_be_stop", False):
                     logging.info(
                         "Execution: [ %s ] is manually stop at task: %s",
@@ -236,7 +262,8 @@ class BackgroundRuntime:
 
     def run_pipeline(self, pipeline_name: str, init_data: Optional[dict] = None,
                      progress_queue: Optional[SimpleQueue] = None,
-                     trace_id: Optional[str] = None) -> dict:
+                     trace_id: Optional[str] = None,
+                     cancel_event: Optional[threading.Event] = None) -> dict:
         set_trace_id(trace_id)
         started = time.time()
         pipeline = Pipeline.get_pipeline(pipeline_name)
@@ -252,7 +279,8 @@ class BackgroundRuntime:
             self._running_pipelines.add(pipeline_name)
 
         try:
-            return self._run_pipeline_once(pipeline, pipeline_name, init_data, started, progress_queue)
+            return self._run_pipeline_once(pipeline, pipeline_name, init_data, started, progress_queue,
+                                           cancel_event=cancel_event)
         finally:
             with self._running_pipelines_lock:
                 self._running_pipelines.discard(pipeline_name)
@@ -307,7 +335,8 @@ class BackgroundRuntime:
         return result
 
     def _run_pipeline_once(self, pipeline: Pipeline, pipeline_name: str, init_data: Optional[dict], started: float,
-                            progress_queue: Optional[SimpleQueue] = None) -> dict:
+                            progress_queue: Optional[SimpleQueue] = None,
+                            cancel_event: Optional[threading.Event] = None) -> dict:
         cron_desc = getattr(pipeline, 'cronDesc', '')
         cron_exp = getattr(pipeline, 'cronExp', '')
         logging.info('<<<<<<<<<<<<<<<<<<<<<-  Start RUN Pipeline: %s  [ %s ] %s - >>>>>>>>>>>>>>>>>>>>>', pipeline_name, cron_exp, cron_desc)
@@ -340,7 +369,7 @@ class BackgroundRuntime:
                         "phase": "started",
                     })
                 result = self.run_execution(execution_name, merged_input, progress_queue=progress_queue,
-                                            apply_output_schema=False)
+                                            apply_output_schema=False, cancel_event=cancel_event)
                 if progress_queue is not None:
                     progress_queue.put({
                         "type": "execution",
@@ -351,6 +380,11 @@ class BackgroundRuntime:
                 execution_results.append({"execution": execution_name, "result": result})
 
                 logging.info('[ %s ]<< Execution %s: %s < %s', pipeline_name, idx, execution_name, 'DONE' if result["ok"] else 'FAILED')
+
+                if cancel_event is not None and cancel_event.is_set():
+                    logging.info('Pipeline %s is cancelled by its caller after execution %s', pipeline_name,
+                                 execution_name)
+                    return self._result(True, data_chain, None, started, [], {"executions": execution_results})
 
                 if not result["ok"]:
                     self._cleanup_data_chain_drivers(result.get("data", {}))

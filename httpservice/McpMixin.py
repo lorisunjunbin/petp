@@ -301,8 +301,7 @@ class McpMixin:
             if isinstance(raw_result, dict):
                 error_msg = raw_result.get("error") or ""
             structured_content = {"error": error_msg} if error_msg else {"error": "execution failed"}
-            logging.info("MCP tools/call output for %s: %s", tool_name,
-                         self._to_mcp_text(structured_content))
+            self._log_tool_output(tool_name, structured_content)
             return structured_content, structured_content
 
         output_schema = self._get_output_schema(tool_name, tools_getter)
@@ -315,9 +314,19 @@ class McpMixin:
             client_result = self._strip_meta_for_client(extracted)
 
         structured_content = client_result if isinstance(client_result, dict) else {"result": client_result}
-        logging.info("MCP tools/call output for %s: %s", tool_name,
-                     self._to_mcp_text(structured_content))
+        self._log_tool_output(tool_name, structured_content)
         return client_result, structured_content
+
+    _TOOL_OUTPUT_LOG_LIMIT: int = 2000
+
+    @classmethod
+    def _log_tool_output(cls, tool_name: str, structured_content: Any) -> None:
+        """Log a tools/call result: a bounded head at INFO, the whole payload at DEBUG."""
+        text = cls._to_mcp_text(structured_content)
+        head = text if len(text) <= cls._TOOL_OUTPUT_LOG_LIMIT else \
+            text[:cls._TOOL_OUTPUT_LOG_LIMIT] + f"... [+{len(text) - cls._TOOL_OUTPUT_LOG_LIMIT} chars]"
+        logging.info("MCP tools/call output for %s: %s", tool_name, head)
+        logging.debug("MCP tools/call output for %s: %s", tool_name, text)
 
     _MCP_CONTENT_KEY = "_mcp_content"
     _VALID_CONTENT_TYPES = ("text", "image", "audio", "resource", "resource_link")
@@ -403,11 +412,15 @@ class McpMixin:
             self._executor.shutdown(wait=False)
             self._executor = None
 
-    def _run_with_timeout(self, fn: Callable[[], Any], timeout: int) -> Any:
+    def _run_with_timeout(self, fn: Callable[[], Any], timeout: int,
+                          cancel_event: Optional[threading.Event] = None) -> Any:
         future = self._get_executor().submit(fn)
         try:
             return future.result(timeout=timeout)
         except FuturesTimeoutError:
+            # nobody waits for this run any more: tell it to stop before its next task
+            if cancel_event is not None:
+                cancel_event.set()
             return {"ok": False, "error": f"Tool execution timed out after {timeout}s"}
 
     _PROGRESS_INTERVAL: int = 1
@@ -436,6 +449,8 @@ class McpMixin:
             except FuturesTimeoutError:
                 elapsed += self._PROGRESS_INTERVAL
                 if elapsed >= timeout:
+                    if cancel_event is not None:
+                        cancel_event.set()
                     yield {"ok": False, "error": f"Tool execution timed out after {timeout}s"}
                     return
                 drained = self._drain_progress(progress_queue, tool_name)
@@ -585,7 +600,7 @@ class McpMixin:
                                   tools_petp: Any, handler: Optional[HttpRequestHandler] = None) -> StreamingResponseData:
         tools_payload = self._normalize_tools(tools_petp)
         resp = {"jsonrpc": "2.0", "id": request_id, "result": {"tools": tools_payload}}
-        logging.info("PETP MCP Tools: %s", json.dumps(resp))
+        logging.debug("PETP MCP Tools: %s", json.dumps(resp))
         return self._mcp_response(resp, handler, session_id)
 
     def _mcp_resources(self, handler: HttpRequestHandler, payload: dict):

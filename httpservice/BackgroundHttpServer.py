@@ -18,6 +18,19 @@ from httpservice.handlers.HttpRequestHandler import HttpRequestHandler, Streamin
 from utils.SecretUtil import resolve_secret
 
 
+class _PetpHttpServer(ThreadingHTTPServer):
+    # The stdlib backlog of 5 makes the excess connections of a burst wait for a SYN retransmit
+    # before they are accepted (about half a second for 32 calls arriving at once, measured).
+    request_queue_size = 128
+
+
+class _BackgroundRequestHandler(HttpRequestHandler):
+    # an idle keep-alive connection must not hold its thread forever
+    timeout = 120
+    # a streamed frame leaves at once instead of waiting for Nagle's algorithm
+    disable_nagle_algorithm = True
+
+
 class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
     MAX_RESULTS_CACHE: int = 1000
 
@@ -169,7 +182,8 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
             def runner():
                 try:
                     result_holder["r"] = self.runtime.run_execution(
-                        exec_name, params, progress_queue=progress_queue, trace_id=trace_id
+                        exec_name, params, progress_queue=progress_queue, trace_id=trace_id,
+                        cancel_event=cancel_event
                     )
                 except Exception as e:
                     result_holder["r"] = {"ok": False, "error": str(e),
@@ -183,7 +197,8 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
             def runner():
                 try:
                     result_holder["r"] = self.runtime.run_pipeline(
-                        pipe_name, params, progress_queue=progress_queue, trace_id=trace_id
+                        pipe_name, params, progress_queue=progress_queue, trace_id=trace_id,
+                        cancel_event=cancel_event
                     )
                 except Exception as e:
                     result_holder["r"] = {"ok": False, "error": str(e),
@@ -362,6 +377,10 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
             else:
                 trace_id = (arguments.get("trace_id") if isinstance(arguments, dict) else None) or fallback
 
+            # set when the call times out or (SSE) the client disconnects: the run then stops
+            # before its next task instead of running to the end
+            cancel_event = threading.Event()
+
             if not self._wants_sse(handler):
                 raw_result = self._run_with_timeout(
                     # apply_output_schema=False: the MCP layer maps the data_chain
@@ -370,8 +389,8 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
                     # full data_chain here — mapping twice would drop fields whose
                     # mapKey differs from the property name.
                     lambda: self.runtime.run_execution(tool_exec_name, arguments, trace_id=trace_id,
-                                                        apply_output_schema=False),
-                    self._timeout,
+                                                        apply_output_schema=False, cancel_event=cancel_event),
+                    self._timeout, cancel_event=cancel_event,
                 )
                 return self._mcp_tools_call_json_response(
                     request_id, session_id, raw_result, tool_exec_name,
@@ -389,7 +408,8 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
                 result = None
                 for item in self._run_with_progress(
                     lambda: self.runtime.run_execution(tool_exec_name, arguments, progress_queue=progress_queue,
-                                                       trace_id=trace_id, apply_output_schema=False),
+                                                       trace_id=trace_id, apply_output_schema=False,
+                                                       cancel_event=cancel_event),
                     self._timeout, tool_exec_name, progress_queue=progress_queue,
                     cancel_event=cancel_event,
                 ):
@@ -421,7 +441,6 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
                     },
                 })
 
-            cancel_event = threading.Event()
             return StreamingResponseData(_stream_call_result(), self._build_sse_headers(session_id),
                                          "text/event-stream", 200, cancel_event=cancel_event)
 
@@ -433,11 +452,16 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
             self._result_events[request_id] = event
 
         def _runner():
-            runtime_result = task()
-            client_result = self._extract_business_response(runtime_result)
-            self.store_result(request_id, client_result)
+            try:
+                runtime_result = task()
+                client_result = self._extract_business_response(runtime_result)
+                self.store_result(request_id, client_result)
+            except Exception:
+                # a pool worker swallows an exception into its Future; a thread used to log it
+                logging.exception("Async request %s failed", request_id)
 
-        threading.Thread(target=_runner, daemon=True).start()
+        # the same bounded pool as MCP tools/call, instead of a thread per request
+        self._get_executor().submit(_runner)
 
     def store_result(self, request_id: str, result: Any) -> None:
         with self._result_lock:
@@ -461,8 +485,8 @@ class BackgroundHttpServer(HttpServerBaseMixin, McpMixin):
     def start(self) -> None:
         if self._running:
             return
-        handler_class = cast(Any, HttpRequestHandler)
-        self._httpd = ThreadingHTTPServer((self._host, self._port), handler_class)
+        handler_class = cast(Any, _BackgroundRequestHandler)
+        self._httpd = _PetpHttpServer((self._host, self._port), handler_class)
         threading.Thread(target=self._httpd.serve_forever, daemon=True).start()
         self._running = True
         logging.info("PETP Background HTTP Server is serving at http://%s:%d", self._host or "localhost", self._port)

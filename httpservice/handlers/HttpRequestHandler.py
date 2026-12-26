@@ -407,11 +407,8 @@ class HttpRequestHandler(SimpleHTTPRequestHandler):
                 else:
                     chunk_bytes = str(chunk).encode('utf-8')
 
-                # Write chunk size in hex followed by CRLF, then data and CRLF
-                size_line = f"{len(chunk_bytes):X}\r\n".encode('ascii')
-                self.wfile.write(size_line)
-                self.wfile.write(chunk_bytes)
-                self.wfile.write(b"\r\n")
+                # one write per frame: the chunk size in hex, CRLF, the data, CRLF
+                self.wfile.write(f"{len(chunk_bytes):X}\r\n".encode('ascii') + chunk_bytes + b"\r\n")
                 self.wfile.flush()
 
             # Terminate chunked response

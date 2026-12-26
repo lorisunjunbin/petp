@@ -304,11 +304,14 @@ PETP 通过 Streamable-HTTP（端口 8866）将 Execution 暴露为 MCP 工具�
 > - **安全 YAML 反序列化**:执行/流水线 YAML 经由 `PETPSafeLoader`(基于 `SafeLoader`)加载,**仅**为四个项目类注册构造器 —— `Execution`、`Task`、`Pipeline`、`Loop`。从不使用 `yaml.Loader` / `UnsafeLoader` / `FullLoader`,因此 `!!python/object/apply:...` 标签无法在加载时执行任意代码 —— 任何未注册标签都会抛出 `ConstructorError`。你在 YAML 里看到的 `!!python/object:...` 标签只是外观,并非开放的 `pickle` 式加载器。
 
 **性能优化（无头/Docker 模式）：**
-- 共享线程池处理并发工具调用（消除每次请求创建 Executor 的开销）
+- 共享线程池处理并发工具调用与异步 `/petp/exec` 请求（消除每次请求创建 Executor 的开销）
 - 静态模式 Execution 缓存——BG/Docker 完全跳过文件系统 stat/扫描
 - Processor 类启动时预加载（消除冷启动延迟）
 - 实时任务级 SSE 进度通知（长时间运行的 `tools/call`）
 - outputSchema 解析缓存（同一工具重复调用无需重新解析 mcp_desc JSON）
+- 监听队列按突发连接调大；空闲的 keep-alive 连接 120 秒后释放
+- 同一工具的并发调用相互隔离：每次运行都使用缓存 Execution 的自有副本
+- 超时的调用、或流式客户端断开的调用，会在下一个任务前停下并关闭它打开的浏览器
 
 **Claude Code / Cursor / 任何 MCP 客户端：**
 
