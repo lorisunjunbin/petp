@@ -1,7 +1,9 @@
 import logging
 import os
+import shutil
 import socket
 import ssl
+import tempfile
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -27,12 +29,14 @@ class PYTUBEProcessor(Processor):
                ',"caption_language":"en"' \
                ',"is_playlist":"no|yes"' \
                ',"proxy_url":""' \
+               ',"po_token":""' \
+               ',"visitor_data":""' \
                ',"file_download_path_key":""' \
                ',"max_retries":3' \
                ',"timeout":30' \
                '}'
     DESC: str = '''
-        Download a YouTube video with a specific link via pytube, support different video formats and resolutions.
+        Download a YouTube video with a specific link via pytube, support different video formats and resolutions. The video track is saved as a single stream that already includes audio (typically up to 360p).
 
         - video_url: YouTube video URL (supports expression, default: "https://www.youtube.com/shorts/Fn-osmFZbnA")
         - file_extension: video file extension to filter, e.g. "mp4", "webm" (default: "mp4")
@@ -41,6 +45,8 @@ class PYTUBEProcessor(Processor):
         - file_prefix: prefix prepended to the downloaded filename (optional)
         - quality: video quality, "HIGH" for highest resolution, "LOW" for lowest (default: "HIGH")
         - proxy_url: HTTP/HTTPS proxy URL, e.g. "http://127.0.0.1:7890" (optional, also reads env HTTP_PROXY/HTTPS_PROXY)
+        - po_token: YouTube PO Token from a logged-out browser, i.e. the "serviceIntegrityDimensions.poToken" field of a v1/player request; give it together with visitor_data. It does not lift a block that YouTube also puts on a logged-out browser (supports expression, default: "")
+        - visitor_data: visitorData the PO Token was issued with, i.e. the "context.client.visitorData" field of that same request; give it together with po_token (supports expression, default: "")
         - file_download_path_key: key of data_chain to store the downloaded file path (optional)
         - max_retries: number of retry attempts on download failure (default: 3)
         - timeout: download timeout in seconds (optional)
@@ -48,6 +54,7 @@ class PYTUBEProcessor(Processor):
 
     def __init__(self):
         self._proxies: Dict[str, str] = {}
+        self._token_dirs = []
 
     def get_category(self) -> str:
         return super().CATE_YUTUBE
@@ -55,6 +62,11 @@ class PYTUBEProcessor(Processor):
     def process(self):
         try:
             params = self._get_parameters()
+            for name in ('po_token', 'visitor_data'):
+                if self.has_param(name) and params[name] is None:
+                    logging.warning(f"PYTUBE '{name}' is set but data_chain cannot resolve it; the PO Token is not used")
+            if bool(params['po_token']) != bool(params['visitor_data']):
+                raise ValueError("'po_token' and 'visitor_data' must be provided together")
             self._configure_network(params)
 
             if params['is_playlist']:
@@ -74,9 +86,15 @@ class PYTUBEProcessor(Processor):
         except PytubeError as e:
             logging.error(f"YouTube download error: {str(e)}")
             self.populate_data("error", str(e))
+        except ValueError as e:
+            logging.error(f"Invalid PYTUBE parameter: {str(e)}")
+            self.populate_data("error", str(e))
         except Exception as e:
             logging.error(f"Unknown error during processing: {str(e)}")
             self.populate_data("error", str(e))
+        finally:
+            for token_dir in self._token_dirs:
+                shutil.rmtree(token_dir, ignore_errors=True)
 
     # ------------------------------------------------------------------
     # Network helpers
@@ -118,15 +136,30 @@ class PYTUBEProcessor(Processor):
         except Exception:
             return '***'
 
-    def _new_youtube(self, url: str, with_oauth: bool = False) -> YouTube:
-        """Create a YouTube object, injecting proxy when configured."""
+    def _new_youtube(self, url: str, with_oauth: bool = False,
+                     po_token: Optional[str] = None, visitor_data: Optional[str] = None) -> YouTube:
+        """Create a YouTube object, injecting proxy and PO Token when configured."""
         kwargs: Dict[str, Any] = {
+            # pytubefix's default client (VISION_OS) lists no pre-merged video+audio stream;
+            # ANDROID serves one (itag 18) and signs media URLs with a PO Token
+            'client': 'ANDROID',
             'on_progress_callback': self._handle_progress,
             'on_complete_callback': self._handle_complete,
         }
         if with_oauth:
             kwargs['use_oauth'] = False
             kwargs['allow_oauth_cache'] = True
+        if po_token and visitor_data:
+            # pytubefix gets the pair through this callable; its own default would block on a
+            # console input() prompt, which never returns in GUI / headless mode
+            token_dir = tempfile.mkdtemp(prefix='petp_pytube_')
+            self._token_dirs.append(token_dir)
+            kwargs.update({
+                'use_po_token': True,
+                # a cache of its own: pytubefix would otherwise reuse the token it cached last
+                'token_file': os.path.join(token_dir, 'tokens.json'),
+                'po_token_verifier': lambda: (visitor_data, po_token),
+            })
         if self._proxies:
             kwargs['proxies'] = self._proxies
 
@@ -157,9 +190,12 @@ class PYTUBEProcessor(Processor):
             'caption_language':     self.explain_param_or_default('caption_language', 'en'),
             'is_playlist':          self.has_param('is_playlist') and "yes" == self.get_param('is_playlist'),
             'proxy_url':            self.expression2str(self.get_param('proxy_url'))            if self.has_param('proxy_url')            else None,
+            # explain_optional: "{po_token}" left unresolved by data_chain must not be sent as a token
+            'po_token':             self.explain_optional('po_token', None),
+            'visitor_data':         self.explain_optional('visitor_data', None),
             'file_download_path_key': self.expression2str(self.get_param('file_download_path_key')) if self.has_param('file_download_path_key') else None,
-            'max_retries':          self.explain_param_or_default('max_retries', 3),
-            'timeout':              self.explain_param_or_default('timeout', 30),
+            'max_retries':          self.explain_param_as_int('max_retries', 3),
+            'timeout':              self.explain_param_as_int('timeout', 30),
         }
         os.makedirs(params['download_folder'], exist_ok=True)
         return params
@@ -172,7 +208,8 @@ class PYTUBEProcessor(Processor):
         """Download a single video"""
         logging.info(f"Starting download from {params['video_url']}")
 
-        yt = self._new_youtube(params['video_url'], with_oauth=True)
+        yt = self._new_youtube(params['video_url'], with_oauth=True,
+                               po_token=params['po_token'], visitor_data=params['visitor_data'])
 
         video_info = {
             'title':        yt.title,
@@ -235,7 +272,8 @@ class PYTUBEProcessor(Processor):
     def _download_single_video_for_playlist(self, params: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Download a single video for a playlist and return result information"""
         try:
-            yt = self._new_youtube(params['video_url'])
+            yt = self._new_youtube(params['video_url'],
+                                   po_token=params['po_token'], visitor_data=params['visitor_data'])
             result = {'title': yt.title, 'url': params['video_url']}
 
             if params['download_type'] in ['video', 'both']:

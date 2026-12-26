@@ -684,7 +684,7 @@ DESC_TRANSLATIONS: dict[str, dict[str, str]] = {
     "desc_PYTUBE": {
         "zh": (
             
-             "\u901a\u8fc7 pytube \u4e0b\u8f7d\u6307\u5b9a\u94fe\u63a5\u7684 YouTube \u89c6\u9891\uff0c\u652f\u6301\u4e0d\u540c\u7684\u89c6\u9891\u683c\u5f0f\u548c\u5206\u8fa8\u7387\u3002\n"
+             "\u901a\u8fc7 pytube \u4e0b\u8f7d\u6307\u5b9a\u94fe\u63a5\u7684 YouTube \u89c6\u9891\uff0c\u652f\u6301\u4e0d\u540c\u7684\u89c6\u9891\u683c\u5f0f\u548c\u5206\u8fa8\u7387\u3002\u89c6\u9891\u8f68\u4ee5\u81ea\u5e26\u58f0\u97f3\u7684\u5355\u4e00\u6d41\u4fdd\u5b58\uff08\u901a\u5e38\u6700\u9ad8 360p\uff09\u3002\n"
              "\n"
              "- video_url: YouTube \u89c6\u9891 URL\uff08\u652f\u6301\u8868\u8fbe\u5f0f\uff09\n"
              "- file_extension: \u89c6\u9891\u683c\u5f0f\uff08\u9ed8\u8ba4: \"mp4\"\uff09\n"
@@ -693,6 +693,8 @@ DESC_TRANSLATIONS: dict[str, dict[str, str]] = {
              "- file_prefix: 添加到下载文件名前的前缀（可选）\n"
              "- quality: \u89c6\u9891\u5206\u8fa8\u7387\uff08\u5982 \"720p\"\u3001\"1080p\"\uff0c\u9ed8\u8ba4: \"720p\"\uff09\n"
              "- proxy_url: HTTP/HTTPS 代理 URL，例如 \"http://127.0.0.1:7890\"（可选，也读取环境变量 HTTP_PROXY/HTTPS_PROXY）\n"
+             "- po_token: 从未登录的浏览器取得的 YouTube PO Token，即 v1/player 请求里的 \"serviceIntegrityDimensions.poToken\" 字段；须与 visitor_data 成对提供。对未登录的浏览器同样生效的拦截，它无法解除（支持表达式，默认: \"\"）\n"
+             "- visitor_data: 上述 PO Token 对应的 visitorData，即同一请求里的 \"context.client.visitorData\" 字段；须与 po_token 成对提供（支持表达式，默认: \"\"）\n"
              "- file_download_path_key: data_chain \u4e2d\u5b58\u50a8\u4e0b\u8f7d\u8def\u5f84\u7684\u952e\n"
              "- max_retries: 下载失败时的重试次数（默认: 3）\n"
              "- timeout: 下载超时秒数（可选）\n"
