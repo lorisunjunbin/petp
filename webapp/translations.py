@@ -193,6 +193,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
     "install_docker":  {"en": "Docker / headless:",   "zh": "Docker / 无头："},
     "install_custom":  {"en": "Custom: combine any group files with", "zh": "自定义：任意组合分组文件，使用"},
 
+    # ── About — changelog entries (2027) ────────────────────────────
+    "cl_2027_01_dependencies": {
+        "en": "<strong>Dependency refresh</strong>: updated 13 direct dependencies, including wxPython 4.4.0, MCP 2.4.1, croniter 8.0.1 and the OpenAI, Anthropic and Google Gen AI clients. All five dependency locks were regenerated for Python 3.15.3; Webapp package versions remain unchanged.",
+        "zh": "<strong>依赖更新</strong>：升级 13 个直接依赖，包括 wxPython 4.4.0、MCP 2.4.1、croniter 8.0.1 及 OpenAI、Anthropic、Google Gen AI 客户端。按 Python 3.15.3 重新生成五套依赖锁文件；Webapp 的依赖版本保持不变。",
+    },
+
     # ── About — changelog entries (2026) ────────────────────────────
     "cl_2026_12_headless_cancel": {
         "en": "<strong>Headless MCP service: a timed-out or abandoned call stops its execution</strong>: a <code>tools/call</code> that exceeds <code>http_request_timeout</code>, or whose streaming client disconnects, no longer runs to the end in the background — the execution stops before its next task and closes the browsers it opened, freeing its pool worker. Nothing new goes to the client: it already has the timeout error (<code>isError: true</code>) or is gone. A task that is already running (a Selenium wait, an LLM call) still finishes first.",

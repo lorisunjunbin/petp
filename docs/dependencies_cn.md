@@ -74,20 +74,31 @@ uv pip install -r requirements/core.txt -r requirements/ssh-sftp.txt -r requirem
 ## 锁定版本（`uv pip compile`）
 
 分组 `.txt` 固定直接依赖；随项目维护的 `.lock` 固定完整依赖树，面向 Python 3.15.3 并保留跨平台标记。Docker 使用锁文件安装。升级时先更新分组版本，再生成所有受影响的锁文件，并在虚拟环境中验证：
+`--upgrade` 同时刷新间接依赖，但不会覆盖直接依赖的固定版本。
 
 ```bash
 # 编译单个分组
-uv pip compile requirements/core.txt --python-version 3.15.3 --universal -o requirements/core.lock
+uv pip compile requirements/core.txt --upgrade --python-version 3.15.3 --universal -o requirements/core.lock
 
 # 编译全部
-uv pip compile requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements.lock
-uv pip compile requirements-nogui.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-nogui.lock
-uv pip compile requirements-docker.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-docker.lock
-uv pip compile portable/requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o portable/requirements.lock
-uv pip compile webapp/requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o webapp/requirements.lock
+uv pip compile requirements.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements.lock
+uv pip compile requirements-nogui.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-nogui.lock
+uv pip compile requirements-docker.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-docker.lock
+uv pip compile portable/requirements.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o portable/requirements.lock
+uv pip compile webapp/requirements.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o webapp/requirements.lock
 ```
 
 ---
+
+## 2027 年 1 月依赖更新
+
+已按 Python 3.15.3 重新生成五套锁文件，本次更新的直接依赖：
+
+- AI 客户端：`openai` 3.77.0、`anthropic` 2.25.0、`google-genai` 3.12.0。
+- GUI 与核心：`wxpython` 4.4.0、`pyyaml` 6.0.5、`croniter` 8.0.1、`cron-descriptor` 2.3.29。
+- MCP、HTTP 与下载：`mcp` 2.4.1、`httpx2` 2.18.4、`fastapi` 0.170.9、`uvicorn` 0.58.0、`urllib3` 2.8.1、`pytubefix` 11.5.0。
+
+Portable 同步更新 PyYAML、croniter 与 urllib3。Webapp 的依赖版本保持不变。
 
 ## 更新依赖
 

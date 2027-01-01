@@ -34,6 +34,8 @@ pip install wxPython          # 4.3.2+ 支持 Python 3.12–3.15
 
 ### 3. 安装依赖
 
+2027 年 1 月已更新依赖，包括 wxPython 4.4.0 和 MCP 2.4.1；Python 保持 3.15.3。详见[依赖说明](./docs/dependencies_cn.md)。
+
 ```bash
 pip install -U uv
 uv venv --python 3.15.3

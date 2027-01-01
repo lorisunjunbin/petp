@@ -75,20 +75,31 @@ uv pip install -r requirements/core.txt -r requirements/ssh-sftp.txt -r requirem
 ## Lock Versions with `uv pip compile`
 
 Group `.txt` files pin direct dependencies; committed `.lock` files pin the full dependency tree for Python 3.15.3 with platform markers. Docker installs from locks. Update group pins, regenerate affected locks, and test in a virtual environment:
+`--upgrade` also refreshes transitive dependencies; it does not override direct version pins.
 
 ```bash
 # Compile a specific group
-uv pip compile requirements/core.txt --python-version 3.15.3 --universal -o requirements/core.lock
+uv pip compile requirements/core.txt --upgrade --python-version 3.15.3 --universal -o requirements/core.lock
 
 # Compile the full set
-uv pip compile requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements.lock
-uv pip compile requirements-nogui.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-nogui.lock
-uv pip compile requirements-docker.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-docker.lock
-uv pip compile portable/requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o portable/requirements.lock
-uv pip compile webapp/requirements.txt --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o webapp/requirements.lock
+uv pip compile requirements.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements.lock
+uv pip compile requirements-nogui.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-nogui.lock
+uv pip compile requirements-docker.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o requirements-docker.lock
+uv pip compile portable/requirements.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o portable/requirements.lock
+uv pip compile webapp/requirements.txt --upgrade --python-version 3.15.3 --universal --no-annotate --no-strip-extras -o webapp/requirements.lock
 ```
 
 ---
+
+## January 2027 Refresh
+
+All five locks were regenerated for Python 3.15.3. Updated direct dependencies:
+
+- AI clients: `openai` 3.77.0, `anthropic` 2.25.0, `google-genai` 3.12.0.
+- GUI and core: `wxpython` 4.4.0, `pyyaml` 6.0.5, `croniter` 8.0.1, `cron-descriptor` 2.3.29.
+- MCP, HTTP and downloads: `mcp` 2.4.1, `httpx2` 2.18.4, `fastapi` 0.170.9, `uvicorn` 0.58.0, `urllib3` 2.8.1, `pytubefix` 11.5.0.
+
+Portable shares the updated PyYAML, croniter and urllib3 pins. Webapp package versions remain unchanged.
 
 ## Update Dependencies
 

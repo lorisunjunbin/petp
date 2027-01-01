@@ -2,6 +2,12 @@
 
 All notable changes to PETP are documented here.
 
+## 2027
+
+| Date | What's New |
+|------|------------|
+| 2027-01 | **Dependency refresh**: updated 13 direct dependencies, including wxPython 4.4.0, MCP 2.4.1, croniter 8.0.1, OpenAI 3.77.0, Anthropic 2.25.0 and Google Gen AI 3.12.0; regenerated all five dependency locks for Python 3.15.3. Webapp package versions remain unchanged. See [dependency details](docs/dependencies.md) |
+
 ## 2026
 
 | Date | What's New |

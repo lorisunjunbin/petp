@@ -1,4 +1,4 @@
 # [MCP] Model Context Protocol
 # httpservice: mcp_client_4_petp.py, server.py, client.py
-mcp==2.3.0                # Model Context Protocol SDK
-httpx2==2.18.1            # MCP 2.x 的 HTTP 客户端
+mcp==2.4.1                # Model Context Protocol SDK
+httpx2==2.18.4            # MCP 2.x 的 HTTP 客户端

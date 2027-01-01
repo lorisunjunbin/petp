@@ -34,6 +34,8 @@ pip install wxPython          # 4.3.2+ supports Python 3.12–3.15
 
 ### 3. Install Dependencies
 
+Dependencies refreshed in January 2027 include wxPython 4.4.0 and MCP 2.4.1; Python remains at 3.15.3. See [dependency details](./docs/dependencies.md).
+
 ```bash
 pip install -U uv
 uv venv --python 3.15.3
