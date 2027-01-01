@@ -17,7 +17,7 @@
 - `webdriver/<system>/` 的 `<system>` = `OSUtils.get_system()` = `sys.platform`(`linux` / `darwin` / `win32`)。
 - CF chrome 必须用 **Chrome for Testing linux64**(glibc ≤2.35);Docker 里 apt 的 chromium(glibc 2.41)不可用于 CF。
 - 排除的 4 个 GUI 专属 processor:`FILE_CHOOSER`, `MOUSE_CLICK`, `MOUSE_POSITION`, `MOUSE_SCROLL`。
-- 遵循项目 CLAUDE.md §5:每个 Task 末尾的 commit 步骤须先获用户同意后执行(实现者按 subagent-driven 流程时由 controller 处理)。
+- 遵循项目 AGENTS.md §5:每个 Task 末尾的 commit 步骤须先获用户同意后执行(实现者按 subagent-driven 流程时由 controller 处理)。
 
 ---
 

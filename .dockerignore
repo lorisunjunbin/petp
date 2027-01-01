@@ -71,8 +71,10 @@ docs/
 *.pid
 *.tar
 *.snagx
-.claude/
 .pytest_cache/
+.claude/
+.codex/
+.githooks/
 scripts/
 tools/
 

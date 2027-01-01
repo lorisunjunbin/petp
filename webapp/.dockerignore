@@ -8,10 +8,11 @@ venv/
 .git/
 .gitignore
 .pytest_cache/
+.claude/
+.codex/
 .DS_Store
 *.log
 *.tar
-.claude/
 *.md
 Procfile
 

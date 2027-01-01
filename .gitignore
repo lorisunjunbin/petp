@@ -6,6 +6,7 @@
 .idea/
 .vscode/
 .claude/
+.codex/
 
 # Build artifacts
 *.tar
